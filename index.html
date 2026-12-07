@@ -255,6 +255,10 @@ body.resizing{cursor:col-resize;user-select:none}
   font-weight:500}
 .ch-no{font-family:var(--display);font-weight:600;color:var(--gold);
   font-size:1.5rem;margin:0 0 16px;letter-spacing:.05em}
+/* chapter illustrations (assets/img/bible/, listed in its index.json): 3:2 on phones, cropped to 2:1 on wider screens */
+.chimg{margin:4px 0 22px;background:var(--navy-2);border:1px solid rgba(224,192,99,.2)}
+.chimg img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:50% 50%}
+@media(min-width:821px){.chimg img{aspect-ratio:2/1}}
 
 .scr{color:#EDF1F7;font-size:clamp(1.13rem,0.95rem + 0.35vw,1.3rem);line-height:1.82}
 .scr p{color:#EDF1F7;margin:0 0 15px}
@@ -1437,6 +1441,10 @@ footer .report .ph{color:var(--gold-lt)}
       <p>The Bible text is the Berean Standard Bible (BSB), a modern translation dedicated to the public domain on
         30 April 2023, which lets Ankyra publish it in full.</p>
 
+      <h2 id="about-illustrations">Illustrations</h2>
+      <p>Illustrations on Ankyra are artistic impressions, provided as a visual aid. They are not intended as
+        historically or archaeologically exact. Where precise detail matters, see the sources linked in each note.</p>
+
       <h2 id="about-licence">Using and sharing</h2>
       <p>The study notes and resources are &copy; Ankyra. You are free to read, print and share them for
         non-commercial use under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank"
@@ -1695,6 +1703,7 @@ footer .report .ph{color:var(--gold-lt)}
     <p>Study notes and resources &copy; Ankyra <span id="year"></span>. Free to read, print and share for
       non-commercial use under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">Creative
       Commons BY-NC 4.0</a>.</p>
+    <p>Illustrations &copy; Ankyra Ministries.</p>
     <p>No tracking, no analytics, no cookies. Your place in the Bible is kept on your own device.</p>
     <p>Fonts: Cinzel, EB Garamond and Poppins, under the <a href="assets/fonts/OFL-EBGaramond.txt" target="_blank" rel="noopener">SIL Open Font Licence</a>.</p>
     <p class="report" data-report></p>
@@ -1717,7 +1726,7 @@ footer .report .ph{color:var(--gold-lt)}
    same value (ankyra-v2, ankyra-v3 ...). Add any new always-needed file
    to SHELL in sw.js.
    ===================================================================== */
-const APP_VERSION = "ankyra-v11";
+const APP_VERSION = "ankyra-v12";
 
 /* Report a mistake: put the address between the quotes to switch on the
    "Report a mistake" email links (footer, About these notes). */
@@ -2233,6 +2242,31 @@ function flashVerse(){
   setTimeout(()=>parts.forEach(p=>p.classList.remove("flash")), 2600);
 }
 
+/* Chapter illustrations. assets/img/bible/index.json lists the chapters that have one, with the scene for the alt
+   text: {"MAT": {"5": "Jesus teaching on the hillside"}}. Files are BOOK-CC.webp (1536 x 1024) and BOOK-CC-768.webp
+   (768 x 512, served to phones). A chapter not listed shows nothing. Adding pictures needs no release: add the two
+   files and the line in index.json. */
+const ILLUS_DIR = "assets/img/bible/";
+let ILLUS = null;
+fetch(ILLUS_DIR + "index.json").then(r=>r.ok ? r.json() : {}).catch(()=>({}))
+  .then(j=>{ ILLUS = j || {}; placeIllus(); });
+function attrEsc(t){ return String(t).replace(/[&<>"]/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+function placeIllus(){
+  const c = document.getElementById("bcontent");
+  if(!ILLUS || !c || c.querySelector(".chimg")) return;
+  const h = c.querySelector(".ch-no"); if(!h) return;
+  const scene = (ILLUS[curBook] || {})[String(curCh)]; if(!scene) return;
+  const f = ILLUS_DIR + curBook + "-" + String(curCh).padStart(2, "0");
+  const alt = "Artistic impression: " + scene + ", " + (BOOKNAMES[curBook] || curBook) + " " + curCh + ".";
+  h.insertAdjacentHTML("beforebegin", '<figure class="chimg"><picture>'+
+    '<source media="(max-width:600px)" srcset="'+f+'-768.webp" width="768" height="512">'+
+    '<img src="'+f+'.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="'+attrEsc(alt)+'">'+
+    '</picture></figure>');
+  // no signal and no saved copy: leave no gap
+  const img = c.querySelector(".chimg img");
+  img.addEventListener("error", ()=>{ const fig = img.closest("figure"); if(fig) fig.remove(); });
+}
+
 function bookIdx(a){ return BOOKS.findIndex(b=>b.a===a); }
 function prevPlace(){
   if(curCh > 1) return {b:curBook, c:curCh-1};
@@ -2283,6 +2317,7 @@ function renderBible(){
     '<button id="nextch" type="button"'+(nx?'':' disabled')+'>'+(nx?lbl(nx):'Next')+' &rarr;</button></div>';
   const c = document.getElementById("bcontent");
   c.innerHTML = html;
+  placeIllus();
   c.style.display = "block";
   document.getElementById("bload").style.display = "none";
   setTitle(meta.n + " " + curCh);

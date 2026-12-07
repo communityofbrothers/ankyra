@@ -9,7 +9,7 @@
    On update this worker deletes only caches whose names start "cob-" (the site's old name)
    or "ankyra-" (other than these two). It never touches anything else, and never clears
    anyone's saved settings. */
-const VERSION = "ankyra-v11";
+const VERSION = "ankyra-v12";
 const SHELL = VERSION;
 const DATA = "ankyra-data";
 const SHELL_FILES = [
@@ -134,8 +134,13 @@ self.addEventListener("fetch", e=>{
     e.respondWith(networkFirst(req, SHELL, 4000));
     return;
   }
-  // Notes, the notes index, questions and topics, key words: fresh when there is a signal, saved copy otherwise.
-  if(/\/assets\/notes\//.test(path) || /\/assets\/(guides|glossary)\.json$/.test(path)){
+  // Chapter illustrations (about 2.5 MB each, around 170 planned): left to the browser's own cache, so the site's
+  // saved copy doesn't fill up with pictures. Without a signal the page simply leaves them out.
+  if(/\/assets\/img\/bible\/[^/]+\.webp$/.test(path)) return;
+  // Notes, the notes index, questions and topics, key words, the list of chapter illustrations: fresh when there
+  // is a signal, saved copy otherwise.
+  if(/\/assets\/notes\//.test(path) || /\/assets\/(guides|glossary)\.json$/.test(path) ||
+     /\/assets\/img\/bible\/index\.json$/.test(path)){
     e.respondWith(networkFirst(req, DATA, 3500));
     return;
   }

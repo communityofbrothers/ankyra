@@ -652,6 +652,46 @@ body.menuopen{overflow:hidden}
 .hero-btns{display:flex;flex-wrap:wrap;gap:10px}
 .hero-btns .btn-ghost{margin-left:0}
 @media(max-width:520px){.hero-btns{flex-direction:column}.hero-btns .btn{margin:0}}
+/* Home hero picture (Alex's engraving, lossless WebP) fills the band. It is loaded just after the page is ready
+   (heroArt() adds .art) and fades in over a cream that matches it, so the text reads from the first paint. Each block
+   of text sits on a .veil, a pane of "liquid glass" close around it (clear: barely blurred), with a soft cream halo on the letters; the hero text is dark so it reads on the pale picture. */
+#v-home .hero{background:#ECE5D6;color:var(--navy)}
+#v-home .hero::before{content:'';position:absolute;inset:0;z-index:0;background:50% 50%/cover no-repeat;opacity:0}
+#v-home .hero.art::before{background-image:url(assets/img/home-hero-1536.webp);opacity:1}
+@media(max-width:600px){#v-home .hero.art::before{background-image:url(assets/img/home-hero-768.webp)}}
+html.motion #v-home .hero::before{transition:opacity .9s ease}
+#v-home .hero>.wrap{position:relative;z-index:1}
+#v-home .seal{filter:drop-shadow(0 3px 12px rgba(14,27,49,.35))}
+#v-home .hero-verse blockquote{color:var(--navy);border-left-color:var(--gold-dp)}
+#v-home .hero-verse figcaption a{color:#73521A;border-bottom-color:rgba(115,82,26,.5)}
+#v-home .hero-verse figcaption a:hover{color:var(--navy)}
+#v-home .hero-rule{background:var(--gold-dp)}
+#v-home .hero h1{color:var(--navy)}
+#v-home .hero h1 .l2{color:#66481A}
+#v-home .hero .hero-sub{color:#1B2638}
+#v-home .hero .hero-sub b{color:var(--navy)}
+#v-home .hero .btn{border-color:var(--gold-dp)}
+#v-home .hero .btn-ghost:hover{background:var(--navy);color:var(--gold-lt)}
+.veil{--vp:clamp(14px,2.2vw,20px);position:relative;width:fit-content;max-width:calc(100% + 2 * var(--vp));
+  padding:var(--vp);margin:calc(-1 * var(--vp));border-radius:22px}
+/* "liquid glass": a clear pane (barely blurred, colour lifted), bright rims and a soft lens glow; the words read
+   through a soft cream glow close around the letters rather than through frosting */
+.veil::before,#v-home .hero .btn-ghost{-webkit-backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.06);
+  backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.06)}
+.veil::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.10));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.38),
+    inset 0 0 14px rgba(255,255,255,.22),inset 2px 3px 6px -3px rgba(255,255,255,.9),inset -2px -3px 6px -3px rgba(255,255,255,.55),
+    0 10px 28px rgba(14,27,49,.12),0 1px 3px rgba(14,27,49,.12)}
+.veil>*{position:relative;z-index:1}
+#v-home .veil .hero-sub{margin-bottom:0}
+#v-home .veil:has(.hero-sub){margin-bottom:max(6px,calc(clamp(24px,4vw,34px) - var(--vp)))}
+#v-home .veil>*{text-shadow:0 0 1px rgba(246,241,231,1),0 0 3px rgba(246,241,231,1),0 0 7px rgba(246,241,231,.95),0 0 14px rgba(246,241,231,.8)}
+#v-home .veil h1{text-shadow:none;filter:drop-shadow(0 0 1px rgba(246,241,231,1)) drop-shadow(0 0 3px rgba(246,241,231,1)) drop-shadow(0 0 9px rgba(246,241,231,.9))}
+#v-home .hero .btn-ghost{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.04));text-shadow:0 0 2px #F6F1E7,0 0 6px #F6F1E7,0 0 12px rgba(246,241,231,.9);
+  border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 0 14px rgba(255,255,255,.3),
+  0 6px 18px rgba(14,27,49,.14);color:var(--navy)}
+@media(min-width:821px){#v-home .hero-sub{max-width:30em}}
 a.card{text-decoration:none;color:inherit}
 .card .get{font-family:var(--sans);font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;color:var(--gold-ink);
   font-weight:500;border-top:1px solid var(--border);padding-top:12px}
@@ -736,11 +776,11 @@ html.motion.intro #v-home .hero-verse{animation:riseIn .8s .3s cubic-bezier(.2,.
 html.motion.intro #v-home .hero-rule{animation:ruleIn .7s .5s ease-out both;transform-origin:left center}
 html.motion.intro #v-home .hero h1{animation:riseIn .8s .55s cubic-bezier(.2,.7,.2,1) both}
 html.motion.intro #v-home .hero-sub{animation:riseIn .8s .7s cubic-bezier(.2,.7,.2,1) both}
-html.motion.intro #v-home .hero-btns{animation:riseIn .8s .82s cubic-bezier(.2,.7,.2,1) both}
+html.motion.intro #v-home .hero-btns>.btn{animation:riseIn .8s .82s cubic-bezier(.2,.7,.2,1) both} /* on the buttons, not the row, so the glass button's blur reaches the picture */
 html.motion #v-home .seal::before{animation:glow 7s 1.2s ease-in-out infinite alternate}
 html.motion #v-home .seal::after{animation:sheen 11s 1.6s ease-in-out infinite}
 @supports ((-webkit-background-clip:text) or (background-clip:text)){
-  html.motion.intro #v-home .hero h1 .l2{background:linear-gradient(100deg,var(--gold-lt) 0 40%,#FFF3C4 50%,var(--gold-lt) 60% 100%);
+  html.motion.intro #v-home .hero h1 .l2{background:linear-gradient(100deg,#66481A 0 40%,#A97C2C 50%,#66481A 60% 100%);
     background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;
     animation:shimmer 2.4s 1.5s ease-in-out both}}
 @keyframes sealIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
@@ -1076,15 +1116,15 @@ footer .report .ph{color:var(--gold-lt)}
   <div class="wrap">
     <span class="seal"><img class="hero-logo" src="assets/img/ankyra-seal-352.webp"
       srcset="assets/img/ankyra-seal-352.webp 2x, assets/img/ankyra-seal-528.webp 3x, assets/img/ankyra-seal-704.webp 4x" width="176" height="176" alt=""></span>
-    <figure class="hero-verse">
+    <div class="veil"><figure class="hero-verse">
       <blockquote>We have this hope as an anchor for the soul, firm and secure.</blockquote>
       <figcaption><a class="xref-home" href="#/bible/HEB/6/19" data-ref="HEB/6/19">Hebrews 6:19</a></figcaption>
-    </figure>
+    </figure></div>
     <div class="hero-rule"></div>
-    <h1>Read the Bible<span class="l2">and understand it</span></h1>
+    <div class="veil"><h1>Read the Bible<span class="l2">and understand it</span></h1>
     <p class="hero-sub">Ankyra is a free website with the whole Bible and study notes that explain it in plain
       words. It also gives honest answers to the questions people ask about the Christian faith. The name is
-      Greek for &lsquo;anchor&rsquo;.</p>
+      Greek for &lsquo;anchor&rsquo;.</p></div>
     <div class="hero-btns">
       <a class="btn" href="#/bible" data-go="bible">Open the Bible</a>
       <a class="btn btn-ghost" id="heroresume" href="#/bible" hidden></a>
@@ -1726,7 +1766,7 @@ footer .report .ph{color:var(--gold-lt)}
    same value (ankyra-v2, ankyra-v3 ...). Add any new always-needed file
    to SHELL in sw.js.
    ===================================================================== */
-const APP_VERSION = "ankyra-v12";
+const APP_VERSION = "ankyra-v13";
 
 /* Report a mistake: put the address between the quotes to switch on the
    "Report a mistake" email links (footer, About these notes). */
@@ -1914,6 +1954,17 @@ function markNav(name){
   });
   const sb = document.getElementById("searchbtn"); if(sb) sb.classList.toggle("on", name === "search");
 }
+/* Home hero picture: fetched once the page has loaded and only while Home is showing, then faded in (.art). */
+function heroArt(){
+  const h = document.querySelector("#v-home .hero"), v = document.getElementById("v-home");
+  if(!h || h.classList.contains("art") || h.dataset.artLoading || !v.classList.contains("active")) return;
+  h.dataset.artLoading = "1";
+  const i = new Image();
+  i.onload = ()=>h.classList.add("art");
+  i.onerror = ()=>{ delete h.dataset.artLoading; };
+  i.src = "assets/img/home-hero-" + (matchMedia("(max-width:600px)").matches ? "768" : "1536") + ".webp";
+}
+window.addEventListener("load", ()=>setTimeout(heroArt, 50));
 function go(name, anchor){
   const asked = name;
   name = ALIAS[name] || name;
@@ -1931,7 +1982,7 @@ function go(name, anchor){
   closeMenu();
   if(name !== "bible") setTitle(TITLES[name]);
   if(name==="bible") initBible();
-  if(name==="home"){ paintResume(); requestAnimationFrame(sizeVerses); }
+  if(name==="home"){ paintResume(); requestAnimationFrame(sizeVerses); if(document.readyState==="complete") heroArt(); }
   if(name==="search") initSearch();
   if(anchor){
     setTimeout(()=>{ const t=document.getElementById(anchor);

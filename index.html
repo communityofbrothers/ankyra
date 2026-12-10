@@ -676,7 +676,7 @@ html.motion #v-home .hero::before{transition:opacity .9s ease}
   padding:var(--vp);margin:calc(-1 * var(--vp));border-radius:22px}
 /* "liquid glass": a clear pane (barely blurred, colour lifted), bright rims and a soft lens glow; the words read
    through a soft cream glow close around the letters rather than through frosting */
-.veil::before,#v-home .hero .btn-ghost{-webkit-backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.06);
+.veil::before{-webkit-backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.06);
   backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.06)}
 .veil::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
   background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.10));
@@ -687,8 +687,22 @@ html.motion #v-home .hero::before{transition:opacity .9s ease}
 #v-home .veil .hero-sub{margin-bottom:0}
 #v-home .veil:has(.hero-sub){margin-bottom:max(6px,calc(clamp(24px,4vw,34px) - var(--vp)))}
 #v-home .veil>*{text-shadow:0 0 1px rgba(246,241,231,1),0 0 3px rgba(246,241,231,1),0 0 7px rgba(246,241,231,.95),0 0 14px rgba(246,241,231,.8)}
-#v-home .veil h1{text-shadow:none;filter:drop-shadow(0 0 1px rgba(246,241,231,1)) drop-shadow(0 0 3px rgba(246,241,231,1)) drop-shadow(0 0 9px rgba(246,241,231,.9))}
-#v-home .hero .btn-ghost{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.04));text-shadow:0 0 2px #F6F1E7,0 0 6px #F6F1E7,0 0 12px rgba(246,241,231,.9);
+#v-home .veil h1{text-shadow:none}
+/* frost close around the words: frostLines() measures each line of the verse, heading and paragraph and draws a soft
+   map of them (blurred, so the frost grades smoothly away from the letters) used as the mask of one frost layer per
+   pane (.frost: blurs and lightens the picture). Held clear at the pane edges, so the rim stays clear glass. The layer
+   sits in the pane, not inside the text, because the text's intro fade would cut its blur off. */
+#v-home .hero{--frost:blur(12px) contrast(.46) brightness(1.56)}
+.veil>.frost{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+  --fm:linear-gradient(transparent,transparent);--ve:calc(var(--vp) * .75);
+  --ex:linear-gradient(90deg,transparent,#000 var(--ve),#000 calc(100% - var(--ve)),transparent);
+  --ey:linear-gradient(180deg,transparent,#000 var(--ve),#000 calc(100% - var(--ve)),transparent);
+  -webkit-mask-image:var(--fm),var(--ex),var(--ey);-webkit-mask-size:100% 100%;-webkit-mask-composite:source-in;
+  mask-image:var(--fm),var(--ex),var(--ey);mask-size:100% 100%;mask-composite:intersect}
+html.motion .veil>.frost{opacity:0;transition:opacity .5s ease}
+html.motion .veil>.frost.on{opacity:1}
+#v-home .hero .btn-ghost{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.04));text-shadow:0 0 2px #F6F1E7,0 0 6px #F6F1E7,0 0 12px rgba(246,241,231,.9);
   border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 0 14px rgba(255,255,255,.3),
   0 6px 18px rgba(14,27,49,.14);color:var(--navy)}
 @media(min-width:821px){#v-home .hero-sub{max-width:30em}}
@@ -1766,7 +1780,7 @@ footer .report .ph{color:var(--gold-lt)}
    same value (ankyra-v2, ankyra-v3 ...). Add any new always-needed file
    to SHELL in sw.js.
    ===================================================================== */
-const APP_VERSION = "ankyra-v13";
+const APP_VERSION = "ankyra-v14";
 
 /* Report a mistake: put the address between the quotes to switch on the
    "Report a mistake" email links (footer, About these notes). */
@@ -1965,6 +1979,59 @@ function heroArt(){
   i.src = "assets/img/home-hero-" + (matchMedia("(max-width:600px)").matches ? "768" : "1536") + ".webp";
 }
 window.addEventListener("load", ()=>setTimeout(heroArt, 50));
+
+/* Home hero: a frost strip behind each line of text (see .frost in the CSS). Lines are measured from the text itself,
+   and measured again whenever the panes change size (screen width, fonts, text size). While the intro animation
+   is moving the text, the strips wait and then fade in. */
+function frostLines(){
+  const home = document.getElementById("v-home");
+  if(!home || !home.classList.contains("active")) return;
+  const veils = home.querySelectorAll(".hero .veil");
+  const moving = [...veils].some(v=>[...v.children].some(c=>c.getAnimations && c.getAnimations().some(a=>a.playState==="running")));
+  if(moving){ setTimeout(frostLines, 250); return; }
+  veils.forEach(v=>{
+    let f = v.querySelector(":scope>.frost");
+    if(!f){ f = document.createElement("div"); f.className = "frost"; f.setAttribute("aria-hidden","true"); v.prepend(f); }
+    const vr = v.getBoundingClientRect(), rects = [];
+    v.querySelectorAll("blockquote, figcaption, h1, .hero-sub").forEach(el=>{
+      const fs = parseFloat(getComputedStyle(el).fontSize) || 16, lines = [];
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for(let n = w.nextNode(); n; n = w.nextNode()){
+        if(!n.nodeValue.trim()) continue;
+        const r = document.createRange(); r.selectNodeContents(n);
+        for(const b of r.getClientRects()){
+          if(b.width < 1 || b.height < 1) continue;
+          const mid = (b.top + b.bottom) / 2;
+          const L = lines.find(l=>Math.abs((l.t + l.b) / 2 - mid) < b.height * .4);
+          if(L){ L.l = Math.min(L.l, b.left); L.r = Math.max(L.r, b.right); L.t = Math.min(L.t, b.top); L.b = Math.max(L.b, b.bottom); }
+          else lines.push({ l:b.left, r:b.right, t:b.top, b:b.bottom });
+        }
+      }
+      const px = fs * .22, inset = fs * .2;
+      lines.forEach(l=>rects.push([l.l - vr.left - px, l.t - vr.top + inset, l.r - l.l + 2 * px, l.b - l.t - 2 * inset]));
+    });
+    // soft map: each line grown by 1.3 sigma, then blurred (shadowBlur = 2 sigma), so the frost is full behind the
+    // letters and falls away smoothly over about 2 sigma; drawn at half size (it's smooth, so that's plenty)
+    const k = .5, sig = 10, e = 1.3 * sig, off = 20000;
+    const key = Math.round(vr.width) + "x" + Math.round(vr.height) + ":" + rects.map(r=>r.map(Math.round).join(",")).join(";");
+    if(f.dataset.s !== key){
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.ceil(vr.width * k)); c.height = Math.max(1, Math.ceil(vr.height * k));
+      const g = c.getContext("2d");
+      g.fillStyle = g.shadowColor = "#fff"; g.shadowBlur = 2 * sig * k; g.shadowOffsetX = off;
+      rects.forEach(([x, y, w, h])=>g.fillRect((x - e) * k - off, (y - e) * k, (w + 2 * e) * k, (h + 2 * e) * k));
+      f.style.setProperty("--fm", 'url("' + c.toDataURL() + '")');
+      f.dataset.s = key;
+    }
+    requestAnimationFrame(()=>f.classList.add("on"));
+  });
+}
+if(window.ResizeObserver){
+  const ro = new ResizeObserver(()=>frostLines());
+  window.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll("#v-home .hero .veil").forEach(v=>ro.observe(v)));
+}
+window.addEventListener("resize", ()=>frostLines());
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>frostLines());
 function go(name, anchor){
   const asked = name;
   name = ALIAS[name] || name;
@@ -1982,7 +2049,7 @@ function go(name, anchor){
   closeMenu();
   if(name !== "bible") setTitle(TITLES[name]);
   if(name==="bible") initBible();
-  if(name==="home"){ paintResume(); requestAnimationFrame(sizeVerses); if(document.readyState==="complete") heroArt(); }
+  if(name==="home"){ paintResume(); requestAnimationFrame(sizeVerses); if(document.readyState==="complete") heroArt(); requestAnimationFrame(frostLines); }
   if(name==="search") initSearch();
   if(anchor){
     setTimeout(()=>{ const t=document.getElementById(anchor);

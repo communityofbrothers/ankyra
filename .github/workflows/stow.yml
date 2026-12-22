@@ -3,7 +3,8 @@ on: { push: { branches: ["stow-temp"] } }
 permissions: { contents: write }
 jobs:
   mac:
-    runs-on: macos-latest
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-14, macos-15-intel] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -24,10 +25,10 @@ jobs:
           mkdir dmg && ditto "$A" dmg/Stow.app && ln -s /Applications dmg/Applications; for i in 1 2 3 4; do hdiutil create -volname Stow -srcfolder dmg -ov -format UDZO Stow.dmg && break; sleep 5; done; ls -la Stow.dmg; shasum -a 256 Stow.dmg
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: stow, path: "shots", retention-days: 1 }
+        with: { name: "stow-${{ matrix.os }}", path: "shots", retention-days: 1 }
       - name: Put the download up
-        if: steps.app.outcome == 'success'
+        if: steps.app.outcome == 'success' && matrix.os != 'macos-15-intel'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "stow-$GITHUB_RUN_NUMBER" Stow.dmg --target "$GITHUB_SHA" --prerelease --title "Stow (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
+        run: gh release create "stow-$GITHUB_RUN_NUMBER-${{ matrix.os }}" Stow.dmg --target "$GITHUB_SHA" --prerelease --title "Stow (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
       - if: steps.app.outcome != 'success'
         run: exit 1

@@ -28,12 +28,14 @@ class Ops {
   }
   /* jobs: [{from, dir}] -> moves each into its folder, making the folder if needed */
   async move(jobs, label, onStep) {
-    const done = [], failed = [], made = new Set();
-    for (const [i, j] of jobs.entries()) {
+    const done = [], failed = [], made = new Set(), real = new Map();
+    for (const [i, { from, dir }] of jobs.entries()) {
+      const j = { from: this.st.index.canon(from, true), dir: real.get(dir) || dir };
       try {
         const bad = S.mayTouch(j.from, this.be.home) || S.mayTouch(j.dir, this.be.home, true);
         if (bad) throw new Error(bad);
-        if (S.within(j.dir, j.from)) throw new Error("A folder can't go inside itself.");
+        if (!real.has(dir)) real.set(dir, j.dir = this.st.index.canon(dir));
+        if (S.within(S.fold(j.dir), S.fold(j.from))) throw new Error("A folder can't go inside itself.");
         if (S.dirname(j.from) === j.dir) continue;
         if (!made.has(j.dir)) { const fresh = !await this.be.exists(j.dir); await this.be.mkdir(j.dir); made.add(j.dir); if (fresh) this.addFolders(j.dir); }
         const to = await this.free(j.dir, S.basename(j.from));
@@ -52,7 +54,7 @@ class Ops {
     this.st.index.version++;
   }
   async rename(p, name) {
-    const n = S.cleanName(name), bad = S.mayTouch(p, this.be.home);
+    p = this.st.index.canon(p, true); const n = S.cleanName(name), bad = S.mayTouch(p, this.be.home);
     if (bad) throw new Error(bad);
     if (!n) throw new Error("That name can't be used.");
     if (n === S.basename(p)) return null;
@@ -80,7 +82,7 @@ class Ops {
       try {
         const bad = S.mayTouch(x.p, this.be.home); if (bad) throw new Error(bad);
         if (x.twin !== undefined) {
-          if (!x.twin || x.twin === x.p || gone.has(x.twin)) throw new Error("Stow always keeps one copy, so this one stayed.");
+          if (!x.twin || S.fold(x.twin) === S.fold(x.p) || gone.has(x.twin)) throw new Error("Stow always keeps one copy, so this one stayed.");
           if (!await this.be.same(x.twin, x.p)) throw new Error("It no longer matches the copy you're keeping, so it stayed.");
         }
         if (x.empty && !(await this.be.reallyEmpty([x.p])).has(x.p)) throw new Error("It isn't empty any more, so it stayed.");
@@ -97,11 +99,12 @@ class Ops {
     const done = [], failed = [];
     for (const x of [...h.items].reverse()) {
       try {
-        if (!await this.be.exists(x.to)) throw new Error("It isn't where Stow put it any more.");
+        const now = this.st.index.canon(x.to, true);
+        if (!await this.be.exists(now)) throw new Error("It isn't where Stow put it any more.");
         if (S.fold(x.from) !== S.fold(x.to) && await this.be.exists(x.from)) throw new Error("Something else is in its old place now.");
-        const bad = S.mayTouch(x.to, this.be.home) || S.mayTouch(x.from, this.be.home); if (bad) throw new Error(bad);
-        const up = S.dirname(x.from); if (!await this.be.exists(up)) { await this.be.mkdir(up); this.addFolders(up); }
-        await this.be.move(x.to, x.from); this.st.index.move(x.to, x.from); done.push(x);
+        const bad = S.mayTouch(now, this.be.home) || S.mayTouch(x.from, this.be.home); if (bad) throw new Error(bad);
+        const up = this.st.index.canon(S.dirname(x.from)), back = S.join(up, S.basename(x.from)); if (!await this.be.exists(up)) { await this.be.mkdir(up); this.addFolders(up); }
+        await this.be.move(now, back); this.st.index.move(now, back); done.push(x);
       } catch (e) { failed.push({ p: x.to, why: say(e) }); }
     }
     if (done.length) h.undone = true;

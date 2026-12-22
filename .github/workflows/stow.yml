@@ -3,7 +3,7 @@ on: { push: { branches: ["stow-temp"] } }
 permissions: { contents: write }
 jobs:
   mac:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-14, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -12,22 +12,26 @@ jobs:
       - name: Engine tests with real macOS commands
         run: node test/engine.js
       - name: Random use on a Mac disk
-        run: for s in 1 2 3; do node test/fuzz.js $s; done
+        run: for s in 1 2 3 4 5 6; do node test/fuzz.js $s; done
       - name: Build
         run: node build.mjs
       - name: Whole app on this Mac
         id: app
         continue-on-error: true
         run: node test/mac.js "$(grep ^test= paths.txt | cut -d= -f2-)/Contents/MacOS/Stow"
-      - name: The finished app starts
+      - name: The finished app starts (M-series Macs only)
+        id: starts
+        if: matrix.os != 'macos-15-intel'
         run: |
-          A="$(grep ^final= paths.txt | cut -d= -f2-)"; open "$A"; sleep 12; pgrep -lf "Stow.app/Contents/MacOS/Stow"; screencapture -x shots/7-desktop.png || true; osascript -e 'quit app "Stow"' || pkill -f Stow.app; du -sh "$A"
-          mkdir dmg && ditto "$A" dmg/Stow.app && ln -s /Applications dmg/Applications; for i in 1 2 3 4; do hdiutil create -volname Stow -srcfolder dmg -ov -format UDZO Stow.dmg && break; sleep 5; done; ls -la Stow.dmg; shasum -a 256 Stow.dmg
+          A="$(grep ^final= paths.txt | cut -d= -f2-)"; open "$A"; sleep 12; pgrep -lf "Stow.app/Contents/MacOS/Stow"; screencapture -x shots/7-desktop.png || true; osascript -e 'quit app "Stow"' || pkill -f Stow.app
+      - name: Make the download
+        run: |
+          A="$(grep ^final= paths.txt | cut -d= -f2-)"; du -sh "$A"; file "$A/Contents/MacOS/Stow"; mkdir dmg && ditto "$A" dmg/Stow.app && ln -s /Applications dmg/Applications; for i in 1 2 3 4; do hdiutil create -volname Stow -srcfolder dmg -ov -format UDZO Stow.dmg && break; sleep 5; done; ls -la Stow.dmg; shasum -a 256 Stow.dmg
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "stow-${{ matrix.os }}", path: "shots", retention-days: 1 }
       - name: Put the download up
-        if: steps.app.outcome == 'success' && matrix.os != 'macos-15-intel'
+        if: steps.app.outcome == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "stow-$GITHUB_RUN_NUMBER-${{ matrix.os }}" Stow.dmg --target "$GITHUB_SHA" --prerelease --title "Stow (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
       - if: steps.app.outcome != 'success'

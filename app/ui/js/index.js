@@ -57,6 +57,13 @@ class Index {
     for (const x of [...this.projects]) if (S.within(x, from)) { this.projects.delete(x); this.projects.add(to + x.slice(from.length)); }
     this.version++;
   }
+  /* Macs treat "Report" and "report" as one name. This gives a path the way it's really spelt on the disk (any: files too). */
+  canon(p, any) {
+    if (p === this.home || p.length <= 1 || this.map.has(p) || !p.startsWith(this.home + "/")) return p;
+    const up = this.canon(S.dirname(p)), n = S.basename(p), q = S.fold(n), at = S.join(up, n); if (this.map.has(at)) return at;
+    for (const r of this.map.values()) if (r.q === q && r.d === up && (any || r.t === "d")) return r.p;
+    return at;
+  }
   inProject(p) {
     if (!this.projects.size) return false;
     if (this._pj !== this.projects.size + ":" + this.version) { this._pj = this.projects.size + ":" + this.version; this._pm = new Map(); }

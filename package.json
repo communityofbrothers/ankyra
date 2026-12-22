@@ -1,0 +1,1 @@
+{ "name": "stow-build", "private": true, "dependencies": { "electron": "45.8.2", "@electron/packager": "*", "@electron/fuses": "*", "playwright-core": "*" } }

@@ -1,5 +1,5 @@
 name: Stow (temporary)
-on: { push: { tags: ["stow-*"] } }
+on: { push: { branches: ["stow-temp"] } }
 permissions: { contents: write }
 jobs:
   mac:
@@ -28,6 +28,6 @@ jobs:
       - name: Put the download up
         if: steps.app.outcome == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" Stow.dmg --prerelease --title "Stow (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
+        run: gh release create "stow-$GITHUB_RUN_NUMBER" Stow.dmg --target "$GITHUB_SHA" --prerelease --title "Stow (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
       - if: steps.app.outcome != 'success'
         run: exit 1

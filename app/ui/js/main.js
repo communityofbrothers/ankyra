@@ -4,7 +4,7 @@ const S = globalThis.Stow, { h, icon, btn, ib, toast } = S, $ = (i) => document.
 const NAV = [["home", "home", "Home"], ["files", "files", "Files"], ["find", "find", "Find"], ["sort", "sort", "Sort"], ["dups", "dups", "Duplicates"], ["clutter", "clutter", "Clutter"], ["space", "space", "Big files"], ["history", "history", "History"], ["settings", "settings", "Settings"]];
 const A = S.app = {
   be: null, index: new S.Index("/"), history: [], drives: [], disk: null, scan: { on: false, n: 0, rate: 0, guess: 0 }, dup: { on: false, done: false, groups: [], n: 0, total: 0, b: 0, bytes: 0, cloud: 0 }, marks: new Map(), hashes: new Map(), clutter: [], busy: null, q: "", sample: null, need: false,
-  settings: { rules: [], pins: [], drives: [], recent: [], spare: [], ignore: [], projects: false, cloud: true, grid: false, sort: "n" },
+  settings: { rules: [], pins: [], drives: [], recent: [], spare: [], ignore: [], projects: false, everywhere: false, cloud: true, grid: false, sort: "n" },
   short(p) { const H = A.be.home; if (p === H) return "Home"; if (A.be.cloud && S.within(p, A.be.cloud)) return "iCloud Drive" + p.slice(A.be.cloud.length).replace(/\//g, " / "); if (S.within(p, H)) return p.slice(H.length + 1).replace(/\//g, " / "); return p.replace(/^\/Volumes\//, "").replace(/\//g, " / "); },
   changed() { A.keep(); },
   keep() { if (A.be && A.ready) A.be.save({ v: 1, settings: A.settings, history: A.history }); },
@@ -54,7 +54,7 @@ const A = S.app = {
   /* ---- Duplicates ---- */
   hk: (r) => r.ino + "|" + r.s + "|" + r.m,
   async findDups() {
-    if (A.dup.on) return; const c = S.dupCandidates(A.index, { projects: A.settings.projects }), todo = c.files.filter((r) => !A.hashes.get(A.hk(r))); A.stopDup = new AbortController();
+    if (A.dup.on) return; const c = S.dupCandidates(A.index, A.settings), todo = c.files.filter((r) => !A.hashes.get(A.hk(r))); A.stopDup = new AbortController();
     A.dup = { on: true, done: false, groups: [], n: c.files.length - todo.length, total: c.files.length, b: c.bytes - todo.reduce((t, r) => t + r.s, 0), bytes: c.bytes, cloud: c.cloud }; A.emit("dups");
     try { await A.be.hash(todo, (r, x) => { if (x) A.hashes.set(A.hk(r), x); A.dup.n++; A.dup.b += r.s; A.emit("dups"); }, A.stopDup.signal); A.dup.done = !A.stopDup.signal.aborted; }
     catch (e) { if (e.name !== "AbortError") toast("Checking stopped: " + S.sayError(e), { bad: true }); }
@@ -63,7 +63,7 @@ const A = S.app = {
   stopDups() { if (A.stopDup) A.stopDup.abort(); },
   regroup() {
     if (!A.dup.done) return; const m = new Map(), inos = new Set(), skip = new Set(A.settings.ignore);
-    for (const r of A.index.all()) { if (r.t !== "f" || r.s < S.DUP_MIN) continue; const x = A.hashes.get(A.hk(r)); if (!x || inos.has(r.ino) || (!A.settings.projects && A.index.inProject(r.p))) continue; inos.add(r.ino); m.set(r.p, x); }
+    for (const r of A.index.all()) { if (r.t !== "f" || r.s < S.DUP_MIN) continue; const x = A.hashes.get(A.hk(r)); if (!x || inos.has(r.ino) || !S.dupOk(A.index, r, A.settings)) continue; inos.add(r.ino); m.set(r.p, x); }
     A.dup.groups = S.dupGroups(A.index, m, A.be.home).filter((g) => !skip.has(g.id));
   },
 
@@ -127,7 +127,7 @@ function shell() {
 function tidy(o) {
   const T = (v) => typeof v === "string", s = (o && typeof o.settings === "object" && o.settings) || {}, list = (v, ok) => (Array.isArray(v) ? v.filter(ok) : []);
   for (const k of ["pins", "drives", "recent", "spare", "ignore"]) A.settings[k] = list(s[k], T); A.settings.rules = list(s.rules, (r) => r && T(r.has) && T(r.to) && S.cleanRel(r.to) === r.to);
-  for (const k of ["projects", "cloud", "grid"]) if (typeof s[k] === "boolean") A.settings[k] = s[k]; if (["n", "m", "s", "k"].includes(s.sort)) A.settings.sort = s.sort;
+  for (const k of ["projects", "everywhere", "cloud", "grid"]) if (typeof s[k] === "boolean") A.settings[k] = s[k]; if (["n", "m", "s", "k"].includes(s.sort)) A.settings.sort = s.sort;
   A.history = list(o && o.history, (h) => h && T(h.id) && T(h.kind) && T(h.label) && Number.isFinite(h.at) && Array.isArray(h.items) && h.items.every((i) => i && T(i.from) && (h.kind === "bin" || T(i.to))));
 }
 async function start(be) {

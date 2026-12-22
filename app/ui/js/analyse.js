@@ -6,11 +6,12 @@ const { DAY } = S;
 /* ---- Duplicates ---- */
 const DUP_MIN = 10000;   // files under 10 KB are skipped: nothing to gain
 /* Files that share an exact size could be the same. Everything else can't be, so it never gets read. */
-function dupCandidates(index, { projects = false } = {}) {
+const dupOk = (index, r, { projects, everywhere } = {}) => (everywhere || S.yours(r.p, index.home)) && (projects || !index.inProject(r.p));
+function dupCandidates(index, opts) {
   const by = new Map(); let cloud = 0;
   for (const r of index.all()) {
     if (r.t !== "f" || r.s < DUP_MIN || r.p.includes("\n")) continue;
-    if (!projects && index.inProject(r.p)) continue;
+    if (!dupOk(index, r, opts)) continue;
     if (r.cloud) { cloud++; continue; }            // reading it would download it
     let a = by.get(r.s); if (!a) by.set(r.s, a = []);
     if (!a.some((x) => x.ino === r.ino)) a.push(r); // two names for one file on disk: no space to win back
@@ -59,7 +60,7 @@ function clutter(index, home, now = Date.now()) {
   ];
   const G = Object.fromEntries(groups.map((g) => [g.id, g]));
   const put = (g, r, why) => { if (!used.has(r.p)) { used.add(r.p); G[g].items.push({ r, why }); } };
-  const may = (r) => !index.inProject(r.p) && !S.mayTouch(r.p, home);      // the slow check, so only for likely clutter
+  const may = (r) => S.yours(r.p, home) && !index.inProject(r.p) && !S.mayTouch(r.p, home);      // the slow check, so only for likely clutter
   const docs = home + "/Documents";
   for (const r of index.all()) {
     if (r.t === "l" || r.t === "d" || r.cloud) continue;
@@ -81,7 +82,7 @@ function clutter(index, home, now = Date.now()) {
   const memo = new Map();
   const empty = (d) => { if (memo.has(d)) return memo.get(d); memo.set(d, false); const c = kids.get(d) || [], v = c.every((x) => x.t === "d" && empty(x.p)); memo.set(d, v); return v; };
   for (const r of index.folders()) {
-    if (!empty(r.p) || S.mayTouch(r.p, home) || index.projects.has(r.p) || index.inProject(r.p) || S.DEV_DIRS.includes(r.n)) continue;
+    if (!empty(r.p) || !S.yours(r.p, home) || S.mayTouch(r.p, home) || index.projects.has(r.p) || index.inProject(r.p) || S.DEV_DIRS.includes(r.n)) continue;
     const up = index.get(r.d); if (up && !S.mayTouch(up.p, home) && empty(up.p)) continue;
     if (now - Math.max(r.m, r.b) > DAY) put("empty", r, `Made ${S.ago(r.b || r.m, now)}`);
   }
@@ -160,5 +161,5 @@ function spaceIn(index, dir, max = 40) {
 }
 const biggest = (index, n = 200) => [...index.files()].filter((r) => !r.cloud && r.s > 0 && !index.inProject(r.p)).sort((a, b) => b.s - a.s).slice(0, n);
 
-Object.assign(S, { DUP_MIN, dupCandidates, makeGroup, dupGroups, clutter, looseIn, sortPlan, groupPlan, placesFor, treemap, spaceIn, biggest });
+Object.assign(S, { DUP_MIN, dupOk, dupCandidates, makeGroup, dupGroups, clutter, looseIn, sortPlan, groupPlan, placesFor, treemap, spaceIn, biggest });
 })();

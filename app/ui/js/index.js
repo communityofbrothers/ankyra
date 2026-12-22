@@ -26,11 +26,16 @@ function recordStream(onRecords) {
   } };
 }
 
+const PROJECT = new Set(["package.json", "Cargo.toml", "go.mod", "pyproject.toml", "setup.py", "CMakeLists.txt", "Makefile", "pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "Gemfile", "Package.swift"]);
+const MAIN = ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public", "Library", "Applications", "Sites", "iCloud Drive"];
 class Index {
   constructor(home) { this.home = home; this.clear(); }
   clear() { this.map = new Map(); this.projects = new Set(); this.version = (this.version || 0) + 1; }
+  /* A folder with one of these in it belongs to a coding project. The main folders and home itself never count as one. */
+  mark(d) { if (d !== this.home && d.length > 1 && !(S.dirname(d) === this.home && MAIN.includes(S.basename(d))) && !/\/com~apple~CloudDocs$/.test(d) && !/^\/Volumes\/[^/]+$/.test(d)) this.projects.add(d); }
   add(r) {
-    if (r.n === ".git") { this.projects.add(r.d); return; }
+    if (r.n === ".git") { this.mark(r.d); return; }
+    if (PROJECT.has(r.n) || (r.t === "k" && r.n.endsWith(".xcodeproj"))) this.mark(r.d);
     if (r.n.startsWith(".") || r.n === "Icon\r") return;
     this.map.set(r.p, r);
   }
@@ -195,7 +200,6 @@ function findFolders(index, text, limit = 40) {
 
 /* ---- What Stow may touch ----
    Only things inside the home folder or on another drive; never the Library, apps, hidden files or the main folders themselves. */
-const MAIN = ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public", "Library", "Applications", "Sites", "iCloud Drive"];
 function mayTouch(p, home, asTarget = false) {
   if (typeof p !== "string" || !p.startsWith("/") || p.includes("\0") || p.split("/").some((x) => x === ".." || x === ".") || p.includes("//")) return "That isn't a proper location.";
   const cloud = home + "/Library/Mobile Documents/com~apple~CloudDocs";
@@ -210,5 +214,9 @@ function mayTouch(p, home, asTarget = false) {
   return "";
 }
 
-Object.assign(S, { US, RS, parseRecord, recordStream, Index, parseQuery, search, findFolders, mayTouch, MAIN });
+/* Your own places: the main folders, iCloud Drive and other drives. Anything else loose in the home folder usually belongs to an app or a tool. */
+const YOURS = ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures"];
+function yours(p, home) { if (!S.within(p, home)) return p.startsWith("/Volumes/"); const rel = p.slice(home.length + 1); return YOURS.includes(rel.split("/")[0]) || rel.startsWith("Library/Mobile Documents/com~apple~CloudDocs/"); }
+
+Object.assign(S, { yours, US, RS, parseRecord, recordStream, Index, parseQuery, search, findFolders, mayTouch, MAIN });
 })();

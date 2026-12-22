@@ -6,7 +6,7 @@ const Q = (arr) => arr.map((x) => `-name '*.${x}'`).join(" -o "), D = S.DEV_DIRS
 
 /* $1 home, $2 stat format, $3 where to keep a copy, rest: folders to read */
 const SCAN = `H="$1"; F="$2"; C="$3"; shift 3
-/usr/bin/find -x "$@" -mindepth 1 \\( -path "$H/Library" -o \\( -name '.*' ! -name .git \\) \\) -prune -o \\( -type d \\( -name .git -o ${D} -o ${Q(S.PACKAGES)} \\) \\) -prune -print0 -o -print0 2>/dev/null | /usr/bin/xargs -0 /usr/bin/stat -n -f "$F" 2>/dev/null | /usr/bin/tee "$C.tmp"
+/usr/bin/find -x "$@" -mindepth 1 \\( -path "$H/Library" -o \\( -name '.*' ! -name .git \\) \\) -prune -o \\( -type d \\( -name .git -o ${D} -o ${Q(S.PACKAGES)} \\) \\) -prune -print0 -o -print0 2>/dev/null | /usr/bin/xargs -0 -n 1000 /usr/bin/stat -n -f "$F" 2>/dev/null | /usr/bin/tee "$C.tmp"
 /bin/mv -f "$C.tmp" "$C"`;
 const LIST = `cd "$1" || exit 3
 /usr/bin/find -x "$1" -mindepth 1 -maxdepth 1 -print0 | /usr/bin/xargs -0 /usr/bin/stat -n -f "$2" 2>/dev/null; exit 0`;

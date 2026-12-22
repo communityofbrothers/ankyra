@@ -41,7 +41,7 @@ class Dial {
     for (let i = 0; i < 120; i++) { const a = up + i / 120 * TAU, big = i % 30 === 0, mid = i % 5 === 0, lit = i / 120 <= d.used; x.strokeStyle = lit ? `rgba(${ICE},.95)` : `rgba(${BLUE},.4)`; x.lineWidth = big ? 2 : 1; const r1 = R - (big ? 15 : mid ? 10 : 6); x.beginPath(); x.moveTo(Math.cos(a) * (R - 2), Math.sin(a) * (R - 2)); x.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); x.stroke(); }
     this.arc(x, R + 6, up, up + TAU * d.used, 4, `rgba(${ICE},.9)`);
     x.font = `600 ${Math.max(11, R * .042)}px Saira, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = `rgba(${ICE},.8)`;
-    ["0", "25", "50", "75"].forEach((t, i) => { const a = up + i * Math.PI / 2, r = R - 27; x.fillText(t + (i ? "%" : ""), Math.cos(a) * r, Math.sin(a) * r); });
+    ["0", "25", "50", "75"].forEach((t, i) => { if (R < 150 && i % 2) return; const a = up + i * Math.PI / 2, r = R - 27; x.fillText(t + (i ? "%" : ""), Math.cos(a) * r, Math.sin(a) * r); });
     // months: how many files were changed in each of the last six years' months
     const m = d.months, mx = Math.max(1, ...m);
     m.forEach((v, i) => { const a = up + (i + .5) / m.length * TAU, r0 = R * .60, r1 = r0 + R * (.018 + .05 * Math.sqrt(v / mx)); x.strokeStyle = `rgba(${ICE},${.35 + .6 * Math.sqrt(v / mx)})`; x.lineWidth = Math.max(1.4, R * .009); x.beginPath(); x.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); x.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); x.stroke(); });

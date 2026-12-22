@@ -26,8 +26,9 @@ const A = S.app = {
   async rescan() {
     if (A.stopScan) A.stopScan.abort(); const stop = (A.stopScan = new AbortController()), began = Date.now(), fresh = new S.Index(A.be.home), first = !A.index.size; if (first) A.index = fresh;
     A.scan = { on: true, n: 0, rate: 0, guess: A.index.size }; A.emit("scan"); let mark = performance.now(), seen = 0;
+    clearInterval(A.nudge); A.scan.heard = Date.now(); A.nudge = setInterval(() => { if (!A.scan.on) return clearInterval(A.nudge); const quiet = Date.now() - A.scan.heard > 4000; if (quiet !== !!A.scan.quiet) { A.scan.quiet = quiet; A.emit("scan"); } }, 1000);
     try {
-      await A.be.scan(A.roots(), (r) => { if (stop.signal.aborted) return; fresh.addAll(r); A.scan.n += r.length; const t = performance.now(); if (t - mark > 400) { A.scan.rate = (A.scan.n - seen) / (t - mark) * 1000; seen = A.scan.n; mark = t; } A.emit("scan"); }, stop.signal);
+      await A.be.scan(A.roots(), (r) => { if (stop.signal.aborted) return; fresh.addAll(r); A.scan.n += r.length; A.scan.heard = Date.now(); const t = performance.now(); if (t - mark > 400) { A.scan.rate = (A.scan.n - seen) / (t - mark) * 1000; seen = A.scan.n; mark = t; } A.emit("scan"); }, stop.signal);
       for (const x of [...A.history].reverse()) if (x.at >= began) for (const i of x.items) if (x.kind === "bin") { if (fresh.get(i.from)) fresh.remove(i.from); } else if (!x.undone) { if (fresh.get(i.from)) fresh.move(i.from, i.to); } else if (fresh.get(i.to) && !fresh.get(i.from)) fresh.move(i.to, i.from);
       if (!first) { for (const r of A.index.all()) if (r.t === "k" && r.s) { const n = fresh.get(r.p); if (n) n.s = r.s; } A.index = fresh; }
       A.scan.on = false; A.fresh = Date.now(); A.disk = await A.be.disk().catch(() => A.disk); A.regroup(); await A.recheck(); A.emit("files"); if (!A.index.size) toast("Stow couldn't read anything. Check that it's allowed in System Settings, under Privacy & Security, Files & Folders.", { bad: true });

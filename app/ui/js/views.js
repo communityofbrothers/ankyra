@@ -68,6 +68,7 @@ V.home = (A) => {
   }
   const next = (cn, cb, w, loose) => {
     const { scan, dup } = A; if (A.need) return h("div.start", h("p", "Stow needs your permission to see your files. macOS will also ask about your Desktop, Documents and Downloads."), btn("Let Stow see my files", "check", () => A.allow(), "go big"));
+    if (scan.on && scan.quiet) return h("p.hint.wide", "Waiting for macOS. If it's asking whether Stow can use your files, choose Allow.");
     if (scan.on && !A.index.size) return h("p.hint", "Reading your files");
     if (dup.done && w > 0) return btn(`Clear up to ${S.size(w)} of duplicates`, "dups", () => A.go("dups"), "go big");
     if (cn) return btn(`Look through ${S.plural(cn, "piece")} of clutter`, "clutter", () => A.go("clutter"), "go big");

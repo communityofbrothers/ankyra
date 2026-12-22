@@ -18,7 +18,9 @@ jobs:
       - name: Whole app on this Mac
         id: app
         continue-on-error: true
-        run: node test/mac.js "$(grep ^test= paths.txt | cut -d= -f2-)/Contents/MacOS/Stow"
+        run: |
+          ./allow.sh & 
+          node test/mac.js "$(grep ^test= paths.txt | cut -d= -f2-)/Contents/MacOS/Stow"
       - name: The finished app starts (M-series Macs only)
         id: starts
         if: matrix.os != 'macos-15-intel'
@@ -27,9 +29,12 @@ jobs:
       - name: Make the download
         run: |
           A="$(grep ^final= paths.txt | cut -d= -f2-)"; du -sh "$A"; file "$A/Contents/MacOS/Stow"; mkdir dmg && ditto "$A" dmg/Stow.app && ln -s /Applications dmg/Applications; for i in 1 2 3 4; do hdiutil create -volname Stow -srcfolder dmg -ov -format UDZO Stow.dmg && break; sleep 5; done; ls -la Stow.dmg; shasum -a 256 Stow.dmg
-      - uses: actions/upload-artifact@v4
+      - name: Keep the screenshots
         if: always()
-        with: { name: "stow-${{ matrix.os }}", path: "shots", retention-days: 1 }
+        continue-on-error: true
+        run: |
+          mkdir -p "seen/${{ matrix.os }}"; for f in shots/*.png; do sips -Z 1300 -s format jpeg "$f" --out "seen/${{ matrix.os }}/$(basename "$f" .png).jpg" >/dev/null; done
+          git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Screenshots" ; for i in 1 2 3; do git pull -q --rebase origin stow-temp && git push -q origin HEAD:stow-temp && break; sleep 3; done
       - name: Put the download up
         if: steps.app.outcome == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }

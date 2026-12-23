@@ -57,18 +57,19 @@ S.own = (A) => ({
 
   /* ---- Keeping up with changes ---- */
   /* Compares what a folder holds now with Stow's list, and puts the list right. Gives back folders that are new and still need reading. */
-  diff(found) {
+  diff(found, whole = new Set()) {
     const ix = A.index, kids = ix.children(), gone = [], adds = [], fresh = [], packs = []; let ch = false;
     for (const [dir, rows] of found) {
       const now = new Map(); for (const r of rows) { if (r.n === ".git" && !ix.projects.has(dir)) { ix.mark(dir); ch = true; } if (!r.n.startsWith(".") && r.n !== "Icon\r" && r.p !== A.be.home + "/Library") now.set(r.p, r); }
       for (const o of kids.get(dir) || []) if (!now.has(o.p)) gone.push(o.p);
-      for (const r of now.values()) { const o = ix.get(r.p); if (!o || o.t !== r.t) { if (o) gone.push(o.p); adds.push(r); if (r.t === "d") fresh.push(r.p); else if (r.t === "k") packs.push(r.p); } else if (o.m !== r.m || o.ino !== r.ino || (r.t === "f" && o.s !== r.s) || o.cloud !== r.cloud) { if (r.t === "d") { o.m = r.m; o.ino = r.ino; } else { adds.push(r.t === "k" ? { ...r, s: o.s } : r); if (r.t === "k") packs.push(r.p); } } }
+      for (const r of now.values()) { const o = ix.get(r.p); if (!o || o.t !== r.t || (r.t === "d" && (whole.has(r.p) || (o.ino && r.ino && o.ino !== r.ino)))) {      // a folder that was swapped for another of the same name is read afresh
+          if (o) gone.push(o.p); adds.push(r); if (r.t === "d") fresh.push(r.p); else if (r.t === "k") packs.push(r.p); } else if (o.m !== r.m || o.ino !== r.ino || (r.t === "f" && o.s !== r.s) || o.cloud !== r.cloud) { if (r.t === "d") { o.m = r.m; o.ino = r.ino; } else { adds.push(r.t === "k" ? { ...r, s: o.s } : r); if (r.t === "k") packs.push(r.p); } } }
     }
-    if (gone.length) { ix.drop(gone); ch = true; } if (adds.length) { adds.forEach((r) => ix.add(r)); ch = true; } if (ch) ix.version++; return { ch, fresh, packs };
+    if (gone.length) { ix.drop(gone); ch = true; } if (adds.length) { adds.forEach((r) => ix.add(r)); ch = true; } if (ch) ix.version++; const F = new Set(fresh), inside = (p) => { for (let d = S.dirname(p); d.length > 1; d = S.dirname(d)) if (F.has(d)) return true; return false; }; return { ch, fresh: fresh.filter((p) => !inside(p)), packs };
   },
   /* Reads folders that have changed. Waits its turn while Stow is reading everything or moving files. */
-  readIn(dirs) {
-    A.wet = A.wet || new Set(); dirs.forEach((d) => A.wet.add(d)); if (A.drying) return A.drying; if (!A.wet.size) return Promise.resolve();
+  readIn(dirs, whole = []) {
+    A.wet = A.wet || new Set(); dirs.forEach((d) => A.wet.add(d)); A.whole = A.whole || new Set(); whole.forEach((d) => A.whole.add(d)); if (A.drying) return A.drying; if (!A.wet.size) return Promise.resolve();
     return A.drying = (async () => {
       await null;      // so "finished" can never be marked before "started"
       try {
@@ -77,7 +78,7 @@ S.own = (A) => ({
           const roots = new Set(A.roots()), known = (d) => roots.has(d) || A.index.get(d), batch = new Set(); for (let d of [...A.wet].slice(0, 100)) { A.wet.delete(d); while (d.length > 1 && !known(d)) d = S.dirname(d); if (d.length > 1) batch.add(d); } if (!batch.size) continue;
           const ix = A.index, found = await A.be.listMany([...batch]), lost = []; for (const d of batch) if (!found.get(d)) { if (await A.be.exists(d).catch(() => true)) found.set(d, []); else if (!roots.has(d)) lost.push(d); }
           if (A.scan.on || A.working || ix !== A.index) { batch.forEach((d) => A.wet.add(d)); continue; }      // something else changed the list meanwhile, so look again
-          const r = A.diff(found); if (lost.length) { ix.drop(lost); r.ch = true; }
+          const mine = new Set([...A.whole].filter((p) => found.has(S.dirname(p)))); mine.forEach((p) => A.whole.delete(p)); if (!A.wet.size) A.whole.clear(); const r = A.diff(found, mine); if (lost.length) { ix.drop(lost); r.ch = true; }
           if (r.fresh.length) await A.be.scanPart(r.fresh, (x) => { if (ix === A.index) ix.addAll(x.filter((y) => !ix.get(y.p))); });
           if (r.packs.length) A.be.sizes(r.packs).then((m) => { for (const [p, s] of m) { const x = A.index.get(p); if (x) x.s = s; } A.index.version++; A.emit("scan"); }).catch(() => {});
           if (r.ch) { A.regroup(); A.soon(); A.emit("files"); }
@@ -85,11 +86,11 @@ S.own = (A) => ({
       } catch (e) { console.warn("Stow couldn't read a change: " + e.message); } finally { A.drying = null; }
     })();
   },
-  async heard({ dirs, all, drives }) {
+  async heard({ dirs, whole = [], all, drives }) {
     if (!A.ready || A.need) return;
     if (drives) { const was = A.drives.map((d) => d.p).join(); A.drives = await A.be.drives().catch(() => A.drives); if (was !== A.drives.map((d) => d.p).join()) { for (const d of A.images.keys()) if (!A.drives.some((x) => x.p === d)) A.images.delete(d); const v = /^\/Volumes\/[^/]+/.exec(A.cwd || ""); if (v && !A.drives.some((d) => d.p === v[0])) { A.trail = []; if (A.at === "files") A.go("files", { dir: A.be.home }); else A.cwd = ""; } A.emit("files"); } }
     if (all) { clearTimeout(A.allSoon); A.allSoon = setTimeout(() => { if (!A.scan.on && !A.working) A.rescan(); else A.heard({ dirs: [], all: true }); }, Math.max(1500, 30000 - (Date.now() - (A.fresh || 0)))); return; }
-    if (dirs.length) A.readIn(dirs);
+    if (dirs.length) A.readIn(dirs, whole);
   },
   /* Watching starts once everything has been read, and again if you add or remove a drive or iCloud */
   async listen() { const more = A.roots().filter((p) => p !== A.be.home), key = more.join("\n"); if (!A.be.own || A.heardFrom === key) return; A.heardFrom = key; A.live = await A.be.watch(more).catch(() => 0) > 0; },

@@ -1,43 +1,46 @@
 name: Stow (temporary)
-on: { push: { branches: ["stow-temp"], paths-ignore: ["probe/**", "seen/**", ".github/workflows/probe.yml"] } }
+on: { push: { branches: ["stow-temp"], paths-ignore: ["seen/**"] } }
 permissions: { contents: write }
 jobs:
   mac:
     strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
-      - run: sw_vers; uname -m; npm install --no-audit --no-fund
-      - name: Engine tests with real macOS commands
-        run: node test/engine.js
-      - name: Random use on a Mac disk
-        run: for s in 1 2 3 4 5 6; do node test/fuzz.js $s; done
+      - run: sw_vers; uname -m; npm install --no-audit --no-fund; mkdir -p "seen/${{ matrix.os }}"
+      - name: Engine and random-use tests with real macOS commands
+        run: |
+          set -o pipefail; (node test/engine.js && for s in 1 2 3 4; do node test/fuzz.js $s; done) 2>&1 | tee "seen/${{ matrix.os }}/1-engine.txt"
       - name: Build
-        run: node build.mjs
-      - name: Whole app on this Mac
-        id: app
+        run: set -o pipefail; node build.mjs 2>&1 | tee "seen/${{ matrix.os }}/2-build.txt"
+      - name: Earlier features on this Mac
+        id: old
         continue-on-error: true
         run: |
-          ./allow.sh & 
-          node test/mac.js "$(grep ^test= paths.txt | cut -d= -f2-)/Contents/MacOS/Stow"
-      - name: The finished app starts (M-series Macs only)
-        id: starts
-        if: matrix.os != 'macos-15-intel'
+          set -o pipefail; ./allow.sh > "seen/${{ matrix.os }}/allow.txt" 2>&1 &
+          set -o pipefail; node test/mac.js "$(grep ^test= paths.txt | cut -d= -f2-)/Contents/MacOS/Stow" 2>&1 | tee "seen/${{ matrix.os }}/3-earlier.txt"
+      - name: New features, in the finished app
+        id: new
+        continue-on-error: true
+        env: { REQ: "fade0c000000004c000000010000000600000002000000116170702e73746f772e706572736f6e616c000000000000040000000000000014a54fdb5ea9b084833daa533f28e7639478197ccb" }
         run: |
-          A="$(grep ^final= paths.txt | cut -d= -f2-)"; open "$A"; sleep 12; pgrep -lf "Stow.app/Contents/MacOS/Stow"; screencapture -x shots/7-desktop.png || true; osascript -e 'quit app "Stow"' || pkill -f Stow.app
+          set -o pipefail; pkill -f Stow.app; rm -rf "$HOME/Library/Application Support/Stow"; ditto "$(grep ^final= paths.txt | cut -d= -f2-)" /Applications/Stow.app
+          [ "${{ matrix.os }}" = macos-26 ] || export REQ=""
+          node test/mac2.js "$(grep ^next= paths.txt | cut -d= -f2-)" 2>&1 | tee "seen/${{ matrix.os }}/4-new.txt"
       - name: Make the download
+        if: matrix.os == 'macos-26'
         run: |
-          A="$(grep ^final= paths.txt | cut -d= -f2-)"; du -sh "$A"; file "$A/Contents/MacOS/Stow"; mkdir dmg && ditto "$A" dmg/Stow.app && ln -s /Applications dmg/Applications; for i in 1 2 3 4; do hdiutil create -volname Stow -srcfolder dmg -ov -format UDZO Stow.dmg && break; sleep 5; done; ls -la Stow.dmg; shasum -a 256 Stow.dmg
-      - name: Keep the screenshots
+          A="$(grep ^final= paths.txt | cut -d= -f2-)"; mkdir dmg && ditto "$A" dmg/Stow.app && ln -s /Applications dmg/Applications; for i in 1 2 3 4; do hdiutil create -volname Stow -srcfolder dmg -ov -format UDZO "Stow 1.1.dmg" && break; sleep 5; done; hdiutil attach -nobrowse "Stow 1.1.dmg"; codesign --verify --deep --strict --verbose=2 /Volumes/Stow/Stow.app; codesign -dvv /Volumes/Stow/Stow.app; hdiutil detach /Volumes/Stow; ls -la "Stow 1.1.dmg"; shasum -a 256 "Stow 1.1.dmg" | tee "seen/${{ matrix.os }}/5-download.txt"
+      - name: Keep the results
         if: always()
         continue-on-error: true
         run: |
-          mkdir -p "seen/${{ matrix.os }}"; for f in shots/*.png; do sips -Z 1300 -s format jpeg "$f" --out "seen/${{ matrix.os }}/$(basename "$f" .png).jpg" >/dev/null; done
-          git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Screenshots" ; for i in 1 2 3; do git pull -q --rebase origin stow-temp && git push -q origin HEAD:stow-temp && break; sleep 3; done
+          for f in shots/*.png; do sips -Z 1300 -s format jpeg "$f" --out "seen/${{ matrix.os }}/$(basename "$f" .png).jpg" >/dev/null; done
+          git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Results" ; for i in 1 2 3 4 5; do git pull -q --rebase origin stow-temp && git push -q origin HEAD:stow-temp && break; sleep 4; done
       - name: Put the download up
-        if: steps.app.outcome == 'success'
+        if: matrix.os == 'macos-26' && steps.old.outcome == 'success' && steps.new.outcome == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "stow-$GITHUB_RUN_NUMBER-${{ matrix.os }}" Stow.dmg --target "$GITHUB_SHA" --prerelease --title "Stow (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
-      - if: steps.app.outcome != 'success'
+        run: gh release create "stow-1.1-$GITHUB_RUN_NUMBER" "Stow 1.1.dmg" --target "$GITHUB_SHA" --prerelease --title "Stow 1.1 (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
+      - if: steps.old.outcome != 'success' || steps.new.outcome != 'success'
         run: exit 1

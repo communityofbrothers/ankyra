@@ -48,6 +48,8 @@ class Demo {
   async mkdir(p) { if (!this.fs.has(p)) this.put(p, 0, 0, "d"); }
   async move(a, b) { const h = this.fs.get(a); if (!h) throw new Error("ENOENT: it isn't there any more"); for (const [k, r] of [...this.fs]) if (S.within(k, a)) { const p = b + k.slice(a.length), n = S.basename(p); this.fs.delete(k); this.fs.set(p, { ...r, p, d: S.dirname(p), n, q: S.fold(n), k: r.t === "d" ? "folder" : S.kindOf(n) }); } await this.wait(6); }
   async bin(p) { if (!this.fs.has(p)) throw new Error("ENOENT: it isn't there any more"); for (const k of [...this.fs.keys()]) if (S.within(k, p)) this.fs.delete(k); await this.wait(10); }
+  async listMany(ds) { const m = new Map(); for (const d of ds) { const l = await this.list(d); if (l.length) m.set(d, l); } return m; }
+  async apps() { return ["Firefox", "zoom.us", "Blender", "Visual Studio Code"]; }
   async open() { throw new Error("These are sample files. Install Stow on your Mac to open your own."); }
   openBin() { return this.open(); } reveal() { return this.open(); } look() { return this.open(); }
   async thumb() { return null; }

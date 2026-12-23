@@ -12,6 +12,14 @@ tell application "System Events"
         end try
         set bs to name of buttons of w
         set out to out & n & " asks: " & t & " / "
+        repeat with b in bs
+          try
+            if (b as text) starts with "Use “" then
+              click button (b as text) of w
+              set out to out & "pressed " & b & "; "
+            end if
+          end try
+        end repeat
         repeat with b in {"Allow", "OK", "Open"}
           try
             if bs contains (b as text) then

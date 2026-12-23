@@ -10,6 +10,9 @@ const SCAN = `H="$1"; F="$2"; C="$3"; shift 3
 /bin/mv -f "$C.tmp" "$C"`;
 const LIST = `cd "$1" || exit 3
 /usr/bin/find -x "$1" -mindepth 1 -maxdepth 1 -print0 | /usr/bin/xargs -0 /usr/bin/stat -n -f "$2" 2>/dev/null; exit 0`;
+/* The same for several folders at once. $1 stat format, rest: folders */
+const MANY = `F="$1"; shift
+/usr/bin/find -x "$@" -mindepth 1 -maxdepth 1 -print0 2>/dev/null | /usr/bin/xargs -0 /usr/bin/stat -n -f "$F" 2>/dev/null; exit 0`;
 /* Prints a folder's name only if nothing but folders and .DS_Store is anywhere inside. Any error counts as "not empty". */
 const EMPTY = `for d; do if [ -z "$(/usr/bin/find "$d" ! -type d ! -name .DS_Store ! -name .localized 2>&1 | /usr/bin/head -n 1)" ]; then printf '%s\\0' "$d"; fi; done`;
 
@@ -32,7 +35,7 @@ class Mac {
   }
   async start() {
     const i = await this.d.os.info();
-    this.home = i.homedir.replace(/\/$/, ""); this.dir = this.home + "/Library/Application Support/Stow"; this.tmp = this.dir + "/Previews";
+    this.home = i.homedir.replace(/\/$/, ""); this.version = i.version || ""; this.release = +String(i.release || "").split(".")[0] || 0; this.dir = this.home + "/Library/Application Support/Stow"; this.tmp = this.dir + "/Previews";
     await this.d.fs.mkdir(this.tmp, { recursive: true });
     this.fmt = FMT("%f");
     const t = await this.run("/usr/bin/stat", ["-n", "-f", this.fmt, this.home]);   // does this Mac know every field?
@@ -62,6 +65,9 @@ class Mac {
     if (r.code === 3) throw new Error("This folder can't be opened. It may have been moved.");
     return out;
   }
+  async listMany(dirs) { const out = new Map(), s = S.recordStream((a) => a.forEach((r) => { let l = out.get(r.d); if (!l) out.set(r.d, l = []); l.push(r); })); await this.run("/bin/sh", ["-c", MANY, "stow", this.fmt, ...dirs], { onOut: s.push }); return out; }
+  /* Everything inside some new folders. It keeps its copy under another name, so the main list isn't touched. */
+  async scanPart(dirs, onRecords) { const s = S.recordStream(onRecords); await this.run("/bin/sh", ["-c", SCAN, "stow", this.home, this.fmt, this.dir + "/part", ...dirs], { onOut: s.push }); }
   async sizes(paths) {
     const m = new Map();
     for (let i = 0; i < paths.length; i += 100) {
@@ -82,9 +88,28 @@ class Mac {
     }
   }
   bin(p) { return this.d.shell.trashItem(p); }
+  /* ---- Only in Stow's own app ---- */
+  get own() { return !!this.d.archive; }
+  async unpack(p, pass, signal) { const id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), off = () => this.d.archive.stop(id); signal.addEventListener("abort", off, { once: true }); return this.d.archive.open(id, p, pass); }
+  mount(p) { return this.d.disks.open(p); }
+  eject(p) { return this.d.disks.eject(p); }
+  apps() { return this.own ? this.d.disks.apps().then((a) => a.map((x) => x.name)) : Promise.resolve(null); }
+  install(p, yes) { return this.d.disks.install(p, yes); }
+  binned() { return this.d.bin.list(); }
+  restore(p, to) { return this.d.bin.restore(p, to); }
+  viewer() { return this.d.viewer.state(); }
+  setViewer(what, on) { return this.d.viewer.set(what, on); }
+  watch(more) { return this.d.live.start(more); }
+  came() { return this.d.came.take(); }
+  real(p) { return this.d.fs.real(p); }
+  copy(p, dir) { return this.d.fs.copy(p, dir); }
+  pane(w) { return this.d.app.settings(w); }
+  reopen() { return this.d.app.reopen(); }
+  async openIn(id, p) { const r = await this.run("/usr/bin/open", ["-b", id, p]); if (r.code) throw new Error("macOS couldn't open it either."); }
   async open(p) { const r = await this.run("/usr/bin/open", [p]); if (r.code) throw new Error("No app on this Mac opens that file."); }
   openBin() { return this.run("/usr/bin/open", [this.home + "/.Trash"]); }
-  reveal(p) { return this.run("/usr/bin/open", ["-R", p]); }
+  /* Once Stow is the default, asking macOS to show a file would only come back here, so Finder is asked by name */
+  async reveal(p) { if (this.own && (await this.viewer().catch(() => ({}))).show) return this.openIn("com.apple.finder", S.dirname(p)); return this.run("/usr/bin/open", ["-R", p]); }
   look(p) { if (this.looking) this.looking.abort(); this.looking = new AbortController(); this.run("/usr/bin/qlmanage", ["-p", p], { signal: this.looking.signal, onOut() {} }).catch(() => {}); }
   /* A picture of a file, made by macOS itself, so PDFs, videos and drawings with previews work too */
   thumb(r) {
@@ -140,5 +165,5 @@ class Mac {
   async load() { try { return JSON.parse(await this.d.fs.readFile(this.dir + "/stow.json", "utf8")); } catch { return null; } }
   save(o) { const t = JSON.stringify(o); this.saving = (this.saving || Promise.resolve()).then(() => this.d.fs.writeFile(this.dir + "/stow.json", t)).catch(() => {}); return this.saving; }
 }
-S.Mac = Mac; S.SCRIPTS = { SCAN, LIST, EMPTY };
+S.Mac = Mac; S.SCRIPTS = { SCAN, LIST, MANY, EMPTY };
 })();

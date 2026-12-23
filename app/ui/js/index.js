@@ -50,6 +50,13 @@ class Index {
     if (!r || r.t === "d" || r.t === "k") { const pre = p + "/"; for (const k of this.map.keys()) if (k.startsWith(pre)) this.map.delete(k); }
     this.version++;
   }
+  /* Takes out many at once, with everything inside them, in a single pass */
+  drop(paths) {
+    const out = new Set(paths), memo = new Map(), under = (d) => { if (d.length <= 1) return false; let v = memo.get(d); if (v === undefined) memo.set(d, v = out.has(d) || under(S.dirname(d))); return v; };
+    for (const [k, r] of this.map) if (out.has(k) || under(r.d)) this.map.delete(k);
+    for (const x of [...this.projects]) if (out.has(x) || under(S.dirname(x))) this.projects.delete(x);
+    this.version++;
+  }
   move(from, to) {
     const moved = [], pre = from + "/";
     const top = this.map.get(from); if (top) moved.push(top);

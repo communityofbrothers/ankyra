@@ -46,17 +46,27 @@ function dupGroups(index, hashes, home) {
 }
 
 /* ---- Clutter ---- */
+/* Is the app from this installer already in Applications? Compares names once versions and words such as "installer" or "arm64" are gone. Only a clear match counts. */
+const NOISE = /^(?:v?\d+[a-z]?|mac\w*|osx\w*|darwin\w*|arm|arm64|aarch64|x64|x86|amd64|intel|apple|silicon|m\d|universal\d?|installers?|install|setup|full|latest|release|stable|beta|final|for|app|dmg|pkg|web|online|offline|en|gb|intl|signed|download|build)$/, SAME = { vscode: "visualstudiocode", msoffice: "microsoftword", microsoftoffice: "microsoftword", office: "microsoftword" };
+const words = (s) => S.fold(s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Za-z])(\d+(?:\.\d+)+)/g, "$1 $2")).split(/[^a-z0-9\u00c0-\uffff]+/).filter((w) => w && !NOISE.test(w));
+function installedAs(name, apps) {
+  const w = words(S.stemOf(name)), j = SAME[w.join("")] || w.join(""); if (!j) return "";
+  for (const a of apps) if (words(a).join("") === j) return a;
+  if (j.length >= 4) for (const a of apps) { const x = words(a); if (x.length > w.length && w.every((v, i) => v === x[i])) return a; }
+  return "";
+}
 const SHOT = /^(screenshot|screen shot|screen recording|cleanshot|simulator screen)/i;
-function clutter(index, home, now = Date.now()) {
+function clutter(index, home, now = Date.now(), apps = null) {
   const dl = home + "/Downloads", desk = home + "/Desktop", used = new Set(), kids = index.children();
   const groups = [
-    { id: "installers", title: "Installers", note: "Once an app is installed, its installer isn't needed any more.", items: [] },
+    { id: "installers", title: "Installers you've finished with", note: "These apps are already in Applications, so their installers aren't needed any more.", items: [] },
     { id: "partial", title: "Unfinished downloads", note: "Downloads that stopped partway. They can't be opened.", items: [] },
     { id: "unzipped", title: "Zips you've already opened", note: "Each has an unpacked folder or file of the same name beside it.", items: [] },
     { id: "shots", title: "Old screenshots", note: "Screenshots and recordings from more than 30 days ago.", items: [] },
     { id: "stale", title: "Forgotten downloads", note: "Loose in Downloads and not changed for over six months.", items: [] },
     { id: "empty", title: "Empty folders", note: "Nothing inside them at all.", items: [] },
     { id: "zero", title: "Blank files", note: "Files with a name but no contents.", items: [] },
+    { id: "check", title: "Installers to check first", note: "Stow can't see these in Applications, so you may not have installed them yet.", items: [] },
   ];
   const G = Object.fromEntries(groups.map((g) => [g.id, g]));
   const put = (g, r, why) => { if (!used.has(r.p)) { used.add(r.p); G[g].items.push({ r, why }); } };
@@ -69,7 +79,7 @@ function clutter(index, home, now = Date.now()) {
     if (!may(r)) continue;
     const last = Math.max(r.m, r.b), age = now - last, loose = S.within(r.p, dl) || S.within(r.p, desk);
     if (partial) { if (age > DAY) put("partial", r, `Stopped ${S.ago(last, now)}`); continue; }
-    if (r.k === "installer" && loose) { if (age > 2 * DAY) put("installers", r, `Downloaded ${S.ago(r.b || r.m, now)}`); continue; }
+    if (/^(dmg|pkg|mpkg|xip)$/.test(e) && loose) { if (age > 2 * DAY) { const a = apps && installedAs(r.n, apps), got = `Downloaded ${S.ago(r.b || r.m, now)}`; if (a) put("installers", r, `“${a}” is installed. ${got}`); else put("check", r, /^m?pkg$/.test(e) ? `This kind doesn't always leave an app behind. ${got}` : `Not in Applications. ${got}`); } continue; }
     if (r.k === "archive") {
       const stem = S.fold(S.stemOf(r.n).replace(/\.tar$/i, "")), twin = (kids.get(r.d) || []).find((x) => x.p !== r.p && x.k !== "archive" && (x.q === stem || S.fold(S.stemOf(x.n)) === stem));
       if (twin) { put("unzipped", r, `“${twin.n}” is beside it`); continue; }
@@ -161,5 +171,5 @@ function spaceIn(index, dir, max = 40) {
 }
 const biggest = (index, n = 200) => [...index.files()].filter((r) => !r.cloud && r.s > 0 && !index.inProject(r.p)).sort((a, b) => b.s - a.s).slice(0, n);
 
-Object.assign(S, { DUP_MIN, dupOk, dupCandidates, makeGroup, dupGroups, clutter, looseIn, sortPlan, groupPlan, placesFor, treemap, spaceIn, biggest });
+Object.assign(S, { DUP_MIN, dupOk, dupCandidates, makeGroup, dupGroups, clutter, installedAs, looseIn, sortPlan, groupPlan, placesFor, treemap, spaceIn, biggest });
 })();

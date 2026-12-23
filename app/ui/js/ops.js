@@ -87,15 +87,22 @@ class Ops {
         }
         if (x.empty && !(await this.be.reallyEmpty([x.p])).has(x.p)) throw new Error("It isn't empty any more, so it stayed.");
         const s = sizes.get(x.p) || 0;
-        await this.be.bin(x.p); this.st.index.remove(x.p); bytes += s; done.push({ from: x.p, s });
+        const at = await this.be.bin(x.p); this.st.index.remove(x.p); bytes += s; done.push({ from: x.p, s, ...(at && at.id ? { id: at.id } : {}) });
       } catch (e) { failed.push({ p: x.p, why: say(e) }); }
       onStep && onStep(i + 1, items.length);
     }
     return { done, failed, bytes, entry: this.record("bin", label || `Moved ${S.plural(done.length, "item")} to the Bin`, done) };
   }
+  /* Takes things back out of the Bin. Each one is known by its identity on the disk, so two files with one name can't be mixed up. */
+  async unbin(h) {
+    const done = [], failed = []; if (!this.be.own || h.undone) return { done, failed }; const b = await this.be.binned(); if (b.locked) return { done, failed, locked: true };
+    const ids = new Map(b.items.map((x) => [x.id, x])), froms = new Map(b.items.filter((x) => x.from).map((x) => [x.from, x]));
+    for (const x of h.items) if (!x.back) try { const at = (x.id && ids.get(x.id)) || (!x.id && froms.get(x.from)); if (!at) throw new Error("It isn't in the Bin any more."); x.back = await this.be.restore(at.p, x.from); done.push(x); } catch (e) { failed.push({ p: x.from, why: say(e) }); }
+    if (h.items.every((x) => x.back)) h.undone = true; this.st.changed(); return { done, failed };
+  }
   /* Puts moved and renamed things back. A file that has since changed place, or whose old spot is taken, is left alone. */
   async undo(h) {
-    if (h.kind === "bin" || h.undone) return { done: [], failed: [] };
+    if (h.kind === "bin") return this.unbin(h); if (h.kind === "install" || h.kind === "copy" || h.undone) return { done: [], failed: [] };
     const done = [], failed = [];
     for (const x of [...h.items].reverse()) {
       try {

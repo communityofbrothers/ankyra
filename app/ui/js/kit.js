@@ -33,6 +33,7 @@ const P = {
   open: '<path d="M10 5.500H5.500v13h13V14"/><path d="M13.500 4.500h6v6M19.500 4.500 11 13"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   list: '<path d="M4 6.500h16M4 12h16M4 17.500h16"/>', grid: '<rect x="4" y="4" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1"/>',
   pin: '<path d="M9 4h6l-.8 6 3.300 3.500h-11L9.800 10zM12 13.500V20"/>', drive: '<rect x="3.500" y="13" width="17" height="6" rx="1.500"/><path d="m5.500 13 2-7.500h9l2 7.500M16.500 16h.5"/>', cloud: '<path d="M7 18.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.600 1.200 3.400 3.400 0 0 1-.2 6.800z"/>',
+  copy: '<path d="M8.500 8.500V5.500h11v11h-3"/><rect x="4.500" y="8.500" width="11" height="11" rx="1.500"/>', unpack: '<path d="M4.500 9.500v9.500h15V9.500M3.500 5h17v4.500h-17z"/><path d="M12 17v-5m-2.300 2.200L12 12l2.300 2.200"/>', eject: '<path d="m12 5 7 8.500H5zM5 18h14"/>', install: '<path d="M12 4v10m-4-4 4 4 4-4"/><path d="M4.500 14.500v5h15v-5"/>', apps: '<path d="m7.500 19 6-14M16.500 19l-3.800-9M4.500 15.500h11M17.500 15.500h2"/>',
   refresh: '<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400l2.300 2.200"/><path d="M19.500 4v4.800h-4.800"/>', undo: '<path d="M8.500 5 4.500 9l4 4"/><path d="M4.500 9H14a5 5 0 0 1 0 10H9"/>', spark: '<path d="M12 3.500 13.800 10l6.700 2-6.700 2L12 20.500 10.200 14l-6.700-2 6.700-2z"/>', folderplus: '<path d="M3.500 18.500v-12h5l2 2.500h10v9.500z"/><path d="M12 11.500v5M9.500 14h5"/>',
 };
 function icon(n, size = 20) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) s.setAttribute(k, v); s.innerHTML = P[n] || P.files; return s; }
@@ -62,8 +63,8 @@ function dialog(build) {
   });
 }
 const ask = ({ title, body, yes, no = "Cancel", danger }) => dialog((close) => h("div.dlg-in", h("h2", title), [body].flat().map((b) => (b && b.nodeType ? b : h("p", b))), h("div.dlg-row", btn(no, null, () => close(false)), btn(yes, null, () => close(true), danger ? "go hot" : "go"))));
-const prompt = ({ title, value = "", yes, note, check, label = "Name" }) => dialog((close) => {
-  const i = h("input", { type: "text", value, "aria-label": label, autocomplete: "off", spellcheck: "false" }), err = h("p.err", { role: "alert" });
+const prompt = ({ title, value = "", yes, note, check, label = "Name", secret }) => dialog((close) => {
+  const i = h("input", { type: secret ? "password" : "text", value, "aria-label": label, autocomplete: "off", spellcheck: "false" }), err = h("p.err", { role: "alert" });
   const go = async () => { const bad = check ? await check(i.value) : ""; if (bad) { err.textContent = bad; i.focus(); } else close(i.value); };
   i.value = value; i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   return h("div.dlg-in", h("h2", title), note && h("p", note), i, err, h("div.dlg-row", btn("Cancel", null, () => close(null)), btn(yes, null, go, "go")));
@@ -99,7 +100,7 @@ const COL = { n: ["Name", (a, b) => (b.t === "d") - (a.t === "d") || byName(a.q,
 /* The file list used in Files, Find and Big files: sorting, selecting, dragging, keys and right-click */
 class FileList {
   constructor(A, { cols, sort = "n", grid = false, onSel, drop = true, keepOrder = false }) {
-    Object.assign(this, { A, cols, sort, dir: 1, onSel, drop, keepOrder }); this.sel = new Set(); this.at = -1; this.raw = [];
+    Object.assign(this, { A, cols, sort, dir: 1, onSel, drop, keepOrder }); this.sel = new Set(); this.at = -1; this.raw = []; this.items = [];
     this.head = h("div.fl-head"); this.el = h("div.fl", this.head); this.view(grid);
   }
   view(grid) {

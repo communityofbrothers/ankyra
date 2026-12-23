@@ -1,8 +1,0 @@
-Packaging app for platform darwin x64 using electron v45.8.2
-WARNING: Could not find icon "stow.icns" with extension ".icon", skipping this app icon format
-out-test/Stow-darwin-x64/Stow.app: valid on disk
-out-test/Stow-darwin-x64/Stow.app: satisfies its Designated Requirement
-Packaging app for platform darwin x64 using electron v45.8.2
-WARNING: Could not find icon "stow.icns" with extension ".icon", skipping this app icon format
-out-final/Stow-darwin-x64/Stow.app: valid on disk
-out-final/Stow-darwin-x64/Stow.app: satisfies its Designated Requirement

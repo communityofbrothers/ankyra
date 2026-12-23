@@ -48,7 +48,7 @@ API.work = { begin: (j, kind, label) => files.log.begin(J(j), String(kind), labe
 API.share = { menu: share.menu, airdrop: share.airdrop, ready: share.ready, window: async () => { await tools.run("/usr/bin/open", ["/System/Library/CoreServices/Finder.app/Contents/Applications/AirDrop.app"]); } };
 /* Quick Look and small pictures, both from macOS itself */
 API.view = {
-  look: async (p) => { await fp.lstat(str(p)); if (!win || typeof win.previewFile !== "function") return false; win.previewFile(p); return true; },
+  look: async (p) => { await fp.lstat(str(p)); if (!win || typeof win.previewFile !== "function") return false; win.previewFile(p, S.show(S.basename(p))); return true; },
   thumb: async (p, n) => { if (!nativeImage || !nativeImage.createThumbnailFromPath) return null; const z = Math.min(1024, Math.max(64, +n || 320)), i = await nativeImage.createThumbnailFromPath(str(p), { width: z, height: z }).catch(() => null); return i && !i.isEmpty() ? i.toDataURL() : null; },
 };
 API.archive = { open: async (id, p, pass) => archive.api.open(String(id), p, typeof pass === "string" ? pass : ""), stop: async (id) => archive.api.stop(String(id)) };

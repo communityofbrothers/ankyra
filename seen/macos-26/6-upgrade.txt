@@ -1,7 +1,0 @@
-ok   in 1.1: move two files, bin one, set some things 
-ok   1.1 opens the 1.2 disk image, checks it, and swaps itself 
-ok   it kept its permission, and didn't ask to see the files again 
-ok   History from 1.1 is there, and Undo still works on it 
-       [["install","Installed “Stow”",1],["bin","Moved 1 item to the Bin",1],["move","Moved two",2]]
-ok   1.1's binned file goes back from the Bin screen 
-5 passed, 0 failed

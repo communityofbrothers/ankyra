@@ -41,16 +41,20 @@ async function onlyIf(from, to) {
 /* Gives something a new name on the same drive, and never takes the place of anything. */
 async function put(from, to) {
   const s = await fp.lstat(from), d = await fp.lstat(to).catch((e) => { if (e.code === "ENOENT") return null; throw e; });
-  if (d) {      // only the capitals are changing, and both names lead to this same item
-    if (d.ino !== s.ino || d.dev !== s.dev || path.dirname(from) !== path.dirname(to)) throw new Error(TAKEN); await fp.rename(from, to); const n = path.basename(to).normalize("NFC");
-    if (!(await fp.readdir(path.dirname(to))).some((x) => x.normalize("NFC") === n)) throw new Error("The name couldn't be changed."); return;
+  if (d) {
+    /* The one time that's all right: only the capitals are changing, so both names lead to this same item. The folder's own list settles it, because
+       some drives (ExFAT memory sticks) give two different files the same number. */
+    const dir = path.dirname(to), a = path.basename(from).normalize("NFC"), n = path.basename(to).normalize("NFC"), list = async () => (await fp.readdir(dir)).map((x) => x.normalize("NFC"));
+    if (path.dirname(from) !== dir || a.toLowerCase() !== n.toLowerCase() || d.ino !== s.ino || d.dev !== s.dev || d.size !== s.size || d.birthtimeMs !== s.birthtimeMs) throw new Error(TAKEN);
+    if (a !== n) { const l = await list(); if (l.includes(n) || !l.includes(a)) throw new Error(TAKEN); } await fp.rename(from, to);
+    if (!(await list()).includes(n)) throw new Error("The name couldn't be changed."); return;
   }
   const r = await onlyIf(from, to); if (r) return; if (r === false) throw new Error(TAKEN);
   /* The other way: hold the name first, which fails if it's taken, then move into it. */
   const taken = (e) => { throw e.code === "EEXIST" ? new Error(TAKEN) : e; };
   if (dirOf(s)) { await fp.mkdir(to).catch(taken); try { await fp.rename(from, to); } catch (e) { await fp.rmdir(to).catch(() => {}); throw /^(ENOTEMPTY|EEXIST|ENOTDIR)$/.test(e.code) ? new Error(TAKEN) : e; } return; }
   const h = await fp.open(to, "wx").catch(taken); let mine; try { mine = await h.stat(); } finally { await h.close(); }
-  const still = async () => { const x = await fp.lstat(to).catch(() => null); return !!x && x.ino === mine.ino && x.size === 0; };
+  const still = async () => { const x = await fp.lstat(to).catch(() => null); return !!x && x.ino === mine.ino && x.birthtimeMs === mine.birthtimeMs && x.size === 0; };
   try { if (!await still()) throw new Error(TAKEN); await fp.rename(from, to); } catch (e) { if (await there(from) && await still()) await fp.rm(to, { force: true }).catch(() => {}); throw e; }
 }
 /* The same, starting from the name you'd like: if it's taken, even at the last moment, the next number is used. */

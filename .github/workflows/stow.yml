@@ -13,7 +13,8 @@ jobs:
         run: |
           set -o pipefail; (node test/engine.js && for s in 1 2 3 4; do node test/fuzz.js $s; done) 2>&1 | tee "seen/${{ matrix.os }}/1-engine.txt"
       - name: Build
-        run: set -o pipefail; node build.mjs 2>&1 | tee "seen/${{ matrix.os }}/2-build.txt"
+        run: |
+          set -o pipefail; for i in 1 2 3 4; do rm -f paths.txt; node build.mjs 2>&1 | tee "seen/${{ matrix.os }}/2-build.txt" && break; [ $i = 4 ] && exit 1; sleep 15; done
       - name: Earlier features on this Mac
         id: old
         continue-on-error: true

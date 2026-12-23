@@ -1,4 +1,4 @@
-   120k files: totals 238 ms, search 85 ms, clutter 98 ms
+   120k files: totals 313 ms, search 70 ms, clutter 77 ms
 61 passed, 0 failed
 seed 1 ok: {"undo":299,"move":630,"rename":291,"bin":148,"bad":132} 702 files, none lost or changed
 seed 2 ok: {"rename":270,"bin":156,"undo":295,"move":606,"bad":173} 701 files, none lost or changed

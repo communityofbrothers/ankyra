@@ -1,0 +1,94 @@
+file:///Users/runner/work/ankyra/ankyra/node_modules/@electron/get/dist/FetchDownloader.js:77
+                throw new HTTPError(response);
+                      ^
+
+HTTPError: Response code 504 (Gateway Time-out) for https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-darwin-x64.zip
+    at FetchDownloader.download (file:///Users/runner/work/ankyra/ankyra/node_modules/@electron/get/dist/FetchDownloader.js:77:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///Users/runner/work/ankyra/ankyra/node_modules/@electron/get/dist/index.js:158:9
+    at async useAndRemoveDirectory (file:///Users/runner/work/ankyra/ankyra/node_modules/@electron/get/dist/utils.js:10:18)
+    at async downloadArtifact (file:///Users/runner/work/ankyra/ankyra/node_modules/@electron/get/dist/index.js:154:12)
+    at async Packager.packageForPlatformAndArchWithOpts (file:///Users/runner/work/ankyra/ankyra/node_modules/@electron/packager/dist/packager.js:157:25)
+    at async Promise.all (index 0)
+    at async packager (file:///Users/runner/work/ankyra/ankyra/node_modules/@electron/packager/dist/packager.js:244:22)
+    at async file:///Users/runner/work/ankyra/ankyra/build.mjs:7:17 {
+  response: Response {
+    [Symbol(state)]: {
+      aborted: false,
+      rangeRequested: false,
+      timingAllowPassed: true,
+      requestIncludesCredentials: true,
+      type: 'default',
+      status: 504,
+      timingInfo: {
+        startTime: 1527.424552,
+        redirectStartTime: 0,
+        redirectEndTime: 0,
+        postRedirectStartTime: 1527.424552,
+        finalServiceWorkerStartTime: 0,
+        finalNetworkResponseStartTime: 12862.904173,
+        finalNetworkRequestStartTime: 1712.907278,
+        endTime: 0,
+        encodedBodySize: 92,
+        decodedBodySize: 0,
+        finalConnectionTimingInfo: {
+          domainLookupStartTime: 1527.424552,
+          domainLookupEndTime: 1527.424552,
+          connectionStartTime: 1527.424552,
+          connectionEndTime: 1527.424552,
+          secureConnectionStartTime: 1527.424552,
+          ALPNNegotiatedProtocol: undefined
+        }
+      },
+      cacheState: '',
+      statusText: 'Gateway Time-out',
+      headersList: HeadersList {
+        cookies: null,
+        [Symbol(headers map)]: Map(8) {
+          'content-length' => { name: 'content-length', value: '92' },
+          'cache-control' => { name: 'cache-control', value: 'no-cache' },
+          'content-type' => { name: 'content-type', value: 'text/html' },
+          'date' => { name: 'date', value: 'Wed, 23 Dec 2026 01:23:15 GMT' },
+          'x-github-request-id' => {
+            name: 'x-github-request-id',
+            value: '9047:346C82:4F6D2A:A51434:6B2B2278'
+          },
+          'x-github-edge-region' => { name: 'x-github-edge-region', value: 'westus2' },
+          'x-frame-options' => { name: 'x-frame-options', value: 'DENY' },
+          'strict-transport-security' => {
+            name: 'strict-transport-security',
+            value: 'max-age=31536000; includeSubDomains; preload'
+          }
+        },
+        [Symbol(headers map sorted)]: null
+      },
+      urlList: [
+        https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-darwin-x64.zip
+      ],
+      body: {
+        stream: ReadableStream {
+          [Symbol(kType)]: 'ReadableStream',
+          [Symbol(kState)]: [Object: null prototype] {
+            disturbed: false,
+            reader: undefined,
+            state: 'readable',
+            storedError: undefined,
+            transfer: [Object: null prototype],
+            controller: [ReadableByteStreamController]
+          },
+          [Symbol(nodejs.webstream.isClosedPromise)]: {
+            promise: [Promise],
+            resolve: [Function (anonymous)],
+            reject: [Function (anonymous)]
+          },
+          [Symbol(nodejs.webstream.controllerErrorFunction)]: [Function (anonymous)]
+        },
+        source: null,
+        length: null
+      }
+    },
+    [Symbol(headers)]: Headers {}
+  }
+}
+
+Node.js v22.23.2

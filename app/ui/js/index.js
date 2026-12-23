@@ -4,7 +4,7 @@ const S = globalThis.Stow;
 
 /* One record: p path, d folder, n name, q name for searching, s size, m modified, b created,
    t "f" file | "d" folder | "k" package | "l" link, k kind, cloud: only in iCloud, ino: disk identity */
-const US = "\x1f", RS = "\x1e";
+const US = "\x1f", RS = "//\x1e";      // each record ends with two slashes: a file's address can hold any odd character, but never those two together
 const DATALESS = 0x40000000;          // macOS SF_DATALESS: the contents are in iCloud, not on the Mac
 function parseRecord(line) {
   const f = line.split(US);
@@ -20,8 +20,8 @@ function parseRecord(line) {
 function recordStream(onRecords) {
   let rest = "";
   return { push(chunk) {
-    const parts = (rest + chunk).split(RS); rest = parts.pop();
-    const out = []; for (const x of parts) { const r = parseRecord(x); if (r) out.push(r); }
+    const parts = (rest + chunk).split(RS); rest = parts.pop(); if (rest.length > 1e5) rest = rest.slice(-1e5);
+    const out = []; for (const x of parts) { const r = parseRecord(x); if (r && !r.p.includes("//")) out.push(r); }
     if (out.length) onRecords(out);
   } };
 }
@@ -37,6 +37,7 @@ class Index {
     if (r.n === ".git") { this.mark(r.d); return; }
     if (PROJECT.has(r.n) || (r.t === "k" && r.n.endsWith(".xcodeproj"))) this.mark(r.d);
     if (r.n.startsWith(".") || r.n === "Icon\r") return;
+    if (r.z === undefined && /[^\x00-\x7f]/.test(r.q)) { const z = S.bare(r.n); if (z !== r.q) r.z = z; }      // kept only for names with accents
     this.map.set(r.p, r);
   }
   addAll(list) { for (const r of list) this.add(r); this.version++; }
@@ -64,7 +65,7 @@ class Index {
     for (const r of moved) this.map.delete(r.p);
     for (const r of moved) {
       const p = to + r.p.slice(from.length), n = S.basename(p);
-      this.map.set(p, { ...r, p, n, d: S.dirname(p), q: S.fold(n), k: r.t === "d" ? "folder" : S.kindOf(n) });
+      const x = { ...r, p, n, d: S.dirname(p), q: S.fold(n), k: r.t === "d" ? "folder" : S.kindOf(n) }, z = S.bare(n); if (z !== x.q) x.z = z; else delete x.z; this.map.set(p, x);
     }
     for (const x of [...this.projects]) if (S.within(x, from)) { this.projects.delete(x); this.projects.add(to + x.slice(from.length)); }
     this.version++;
@@ -152,37 +153,40 @@ function parseQuery(text, now = Date.now()) {
   // places
   eat(/ (?:in|on|inside|from) (?:my |the )?(downloads|desktop|documents|pictures|movies|music)(?= )/g, (_, p) => { q.inside = p[0].toUpperCase() + p.slice(1); q.chips.push({ type: "in", label: "in " + q.inside }); });
   // kinds
-  s = s.replace(/ (?:all|show|find|me|my|files?|the|every)(?= )/g, (w) => (s.trim() === w.trim() ? w : ""));
-  const words = s.trim().split(" ").filter(Boolean);
+  const words = s.trim().split(" ").filter(Boolean), plain = q.words.length === 0 && !q.chips.length;
   for (const w of words) {
     const k = WORD_KIND.get(w);
     if (k && !q.kinds.includes(k)) { q.kinds.push(k); q.chips.push({ type: "kind", kind: k, label: k === "folder" ? "Folders" : S.KINDS[k].label }); }
     else if (!k) q.words.push(w);
   }
-  q.text = q.words.join(" ");
+  // "show me my invoices": the asking words can go. "show reel": they stay, because they could be the name.
+  const ASK = /^(?:all|show|find|me|my|files?|the|every)$/, say = q.words.map(S.bare), lead = /^(?:show me|find me|find my|show my|find all|show all|all my|find the|my)(?: |$)/.test(say.join(" "));
+  if (lead || q.chips.length) { const rest = q.words.filter((x, i) => x.includes(" ") || !ASK.test(say[i])); if (rest.length || q.chips.length) q.words = rest; }
+  q.text = q.words.join(" "); if (plain && !lead && !q.chips.length) q.name = q.text;
   q.empty = !q.words.length && !q.kinds.length && !q.from && !q.to && !q.min && !q.max && !q.inside;
   return q;
 }
-function search(index, q, limit = 2000) {
+/* only: a set of files to choose from, for searches inside files. The words are left to macOS then, but every other choice still counts. */
+function search(index, q, limit = 2000, opts = {}) {
   if (q.empty) return { hits: [], total: 0 };
   const hits = [], inside = q.inside ? S.join(index.home, q.inside) : "", ks = q.kinds.length ? new Set(q.kinds) : null;
-  const words = q.words, whole = words.join(" "), dirs = new Map(), base = index.home.length + 1;
-  const folder = (d) => { let v = dirs.get(d); if (v === undefined) dirs.set(d, v = S.fold(d.slice(base))); return v; };
-  for (const r of index.all()) {
+  const words = q.words.map((w) => S.bare(w).replace(/\//g, ":")), whole = words.join(" "), dirs = new Map(), base = index.home.length + 1, only = opts.only;
+  const folder = (d) => { let v = dirs.get(d); if (v === undefined) dirs.set(d, v = S.bare(S.within(d, index.home) ? d.slice(base) : d.replace(/^\/Volumes\//, ""))); return v; };
+  for (const r of only || index.all()) {
     if (ks && !ks.has(r.k)) continue;
     if (q.min && r.s < q.min || q.max && (r.s > q.max || r.t !== "f")) continue;
     if (q.from && r.m < q.from || q.to && r.m >= q.to) continue;
     if ((q.from || q.to) && r.t === "d" && !(ks && ks.has("folder"))) continue;
     if (inside && !S.within(r.d, inside)) continue;
-    let sc = 0, ok = true, named = !words.length || !!ks;
-    for (const w of words) {
-      const i = r.q.indexOf(w);
-      if (i >= 0) { named = true; sc += i === 0 ? 6 : /[^a-z0-9]/.test(r.q[i - 1]) ? 4 : 1; }
+    let sc = 0, ok = true, named = !words.length || !!ks || !!only; const name = r.z || r.q;
+    for (const w of only ? [] : words) {
+      const i = name.indexOf(w);
+      if (i >= 0) { named = true; sc += i === 0 ? 6 : /[^a-z0-9]/.test(name[i - 1]) ? 4 : 1; }
       else if (folder(r.d).includes(w)) sc += 0.5;         // the word can be in the name of a folder it's in
       else { ok = false; break; }
     }
     if (!ok || !named) continue;
-    if (whole && (r.q === whole || S.fold(S.stemOf(r.n)) === whole)) sc += 20;
+    if (whole && (name === whole || S.bare(S.stemOf(r.n)) === whole)) sc += 20; else if (whole && words.length > 1 && name.includes(whole)) sc += 10;
     if (r.t === "d" && words.length) sc += 1;
     hits.push([sc - r.q.length / 400, r]);
   }
@@ -192,14 +196,14 @@ function search(index, q, limit = 2000) {
 }
 /* Folders by name, for "Move to…". Each typed letter group has to appear, in order, in the path. */
 function findFolders(index, text, limit = 40) {
-  const t = S.fold(text).trim(), parts = t.split(/[\s/]+/).filter(Boolean), out = [];
+  const t = S.bare(text).trim(), parts = t.split(/[\s/]+/).filter(Boolean), out = [];
   for (const r of index.folders()) {
     if (index.inProject(r.p)) continue;
-    const rel = S.fold(r.p.slice(index.home.length + 1)); let at = 0, sc = 0;
+    const rel = S.bare(S.within(r.p, index.home) ? r.p.slice(index.home.length + 1) : r.p.slice(9)); let at = 0, sc = 0;
     for (const w of parts) { const i = rel.indexOf(w, at); if (i < 0) { at = -1; break; } sc += i === 0 || /[/ _-]/.test(rel[i - 1]) ? 3 : 1; at = i + w.length; }
     if (at < 0) continue;
-    if (parts.length && r.q.startsWith(parts[parts.length - 1])) sc += 5;
-    if (r.q === t) sc += 8;
+    const own = r.z || r.q; if (parts.length && own.startsWith(parts[parts.length - 1])) sc += 5;
+    if (own === t) sc += 8;
     out.push([sc - rel.split("/").length * 0.6 - rel.length / 500, r]);
   }
   return out.sort((a, b) => b[0] - a[0] || a[1].p.localeCompare(b[1].p)).slice(0, limit).map((x) => x[1]);
@@ -212,7 +216,7 @@ function mayTouch(p, home, asTarget = false) {
   const cloud = home + "/Library/Mobile Documents/com~apple~CloudDocs";
   const inCloud = S.within(p, cloud), inHome = S.within(p, home), vol = /^\/Volumes\/[^/]+/.exec(p);
   if (!inHome && !vol) return "Stow only works inside your home folder and on other drives.";
-  if (inHome && !inCloud && S.within(p, home + "/Library")) return "Your Library belongs to macOS and your apps, so Stow leaves it alone.";
+  if (inHome && !inCloud && S.fold(p.slice(home.length + 1).split("/")[0]) === "library") return "Your Library belongs to macOS and your apps, so Stow leaves it alone.";
   const root = inCloud ? cloud : inHome ? home : vol[0], rel = p.slice(root.length + 1);
   if (rel.split("/").some((x) => x.startsWith("."))) return "Hidden files are left alone.";
   if (asTarget) return "";

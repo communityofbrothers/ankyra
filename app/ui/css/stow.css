@@ -85,3 +85,8 @@ input{font:500 16px var(--f);color:var(--ink);background:none;border:0;width:100
 .hero .ring.plain{width:96px;height:96px}
 @media(min-width:641px) and (max-width:1120px){.selbar:not(.keep){flex-wrap:wrap}.selbar:not(.keep) .selinfo{flex:1 0 100%}.selbar:not(.keep) .btn{flex:1 1 auto;min-width:max-content;padding:0 10px}.selbar:not(.keep) .btn svg{display:none}}
 @media(max-height:760px) and (min-width:641px){#rail{padding:6px 7px;gap:0}#rail button{padding:5px 2px;gap:1px;font-size:12.500px}#rail button svg{width:20px;height:20px}.hero{padding-top:2vh;gap:10px}}
+/* 1.2: names that keep their ending, what a drop will do, AirDrop, and messages that stay */
+.c-n b.cut{display:flex;min-width:0;overflow:hidden}.c-n b.cut span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:pre}.c-n b.cut span:last-child{flex:none;white-space:pre}
+.fl-row.on,.tile.on{outline:1px dashed transparent;outline-offset:-3px}.vl:focus-visible .on{outline-color:var(--ink)}
+[data-do]{position:relative}[data-do]::after{content:attr(data-do);position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:1px 8px;border-radius:5px;background:var(--amb);color:#201400;font-size:13px;font-weight:600;pointer-events:none}.fl[data-do]::after{top:18px;right:18px}.crumbs [data-do]::after{display:none}.fl-row[data-do],.tile[data-do]{position:absolute}
+.toast button:disabled{opacity:.55}.hid{margin-left:8px;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-style:normal;font-size:12px;color:var(--mute)}.more{display:grid;justify-items:center;gap:8px;padding:12px}.more .note{padding:0;text-align:center}.pathbar .ib:disabled{opacity:.35}

@@ -8,17 +8,17 @@ const DUP_MIN = 10000;   // files under 10 KB are skipped: nothing to gain
 /* Files that share an exact size could be the same. Everything else can't be, so it never gets read. */
 const dupOk = (index, r, { projects, everywhere } = {}) => (everywhere || S.yours(r.p, index.home)) && (projects || !index.inProject(r.p));
 function dupCandidates(index, opts) {
-  const by = new Map(); let cloud = 0;
+  const by = new Map(), seen = new Map(); let cloud = 0, odd = 0, elsewhere = 0;
   for (const r of index.all()) {
-    if (r.t !== "f" || r.s < DUP_MIN || r.p.includes("\n")) continue;
-    if (!dupOk(index, r, opts)) continue;
+    if (r.t !== "f" || r.s < DUP_MIN) continue;
+    if (!dupOk(index, r, opts)) { elsewhere++; continue; } if (r.p.includes("\n")) { odd++; continue; }
     if (r.cloud) { cloud++; continue; }            // reading it would download it
-    let a = by.get(r.s); if (!a) by.set(r.s, a = []);
-    if (!a.some((x) => x.ino === r.ino)) a.push(r); // two names for one file on disk: no space to win back
+    let a = by.get(r.s), ids = seen.get(r.s); if (!a) { by.set(r.s, a = []); seen.set(r.s, ids = new Set()); }
+    const id = r.ino; if (!ids.has(id)) { ids.add(id); a.push(r); } // two names for one file on disk: no space to win back
   }
   const groups = [...by.values()].filter((a) => a.length > 1);
   const files = groups.flat().sort((a, b) => b.s - a.s);
-  return { files, bytes: files.reduce((t, r) => t + r.s, 0), cloud };
+  return { files, bytes: files.reduce((t, r) => t + r.s, 0), cloud, odd, elsewhere, looked: [...by.values()].reduce((t, a) => t + a.length, 0) };
 }
 const COPYISH = /(?:\bcopy(?: \d+)?|\(\d+\)|\s\d{1,2}|[-_ ]copy|[-_]\d{1,2})$/i;
 function keepScore(r, home) {
@@ -52,16 +52,17 @@ const words = (s) => S.fold(s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z
 function installedAs(name, apps) {
   const w = words(S.stemOf(name)), j = SAME[w.join("")] || w.join(""); if (!j) return "";
   for (const a of apps) if (words(a).join("") === j) return a;
-  if (j.length >= 4) for (const a of apps) { const x = words(a); if (x.length > w.length && w.every((v, i) => v === x[i])) return a; }
   return "";
 }
+/* An app whose name only starts the same way. It could be the same one or a different one, so it's mentioned and never counted as proof. */
+function likeApp(name, apps) { const w = words(S.stemOf(name)), j = w.join(""); if (j.length >= 4) for (const a of apps) { const x = words(a); if (x.length > w.length && w.every((v, i) => v === x[i])) return a; } return ""; }
 const SHOT = /^(screenshot|screen shot|screen recording|cleanshot|simulator screen)/i;
 function clutter(index, home, now = Date.now(), apps = null) {
   const dl = home + "/Downloads", desk = home + "/Desktop", used = new Set(), kids = index.children();
   const groups = [
-    { id: "installers", title: "Installers you've finished with", note: "These apps are already in Applications, so their installers aren't needed any more.", items: [] },
+    { id: "installers", title: "Installers you may have finished with", note: "An app with the same name is in Applications. Check it's the one you meant before you bin these.", items: [] },
     { id: "partial", title: "Unfinished downloads", note: "Downloads that stopped partway. They can't be opened.", items: [] },
-    { id: "unzipped", title: "Zips you've already opened", note: "Each has an unpacked folder or file of the same name beside it.", items: [] },
+    { id: "unzipped", title: "Zips you may have opened", note: "Each has a folder of the same name beside it. Look inside before you bin the zip, because only the names have been compared.", items: [] },
     { id: "shots", title: "Old screenshots", note: "Screenshots and recordings from more than 30 days ago.", items: [] },
     { id: "stale", title: "Forgotten downloads", note: "Loose in Downloads and not changed for over six months.", items: [] },
     { id: "empty", title: "Empty folders", note: "Nothing inside them at all.", items: [] },
@@ -69,7 +70,7 @@ function clutter(index, home, now = Date.now(), apps = null) {
     { id: "check", title: "Installers to check first", note: "Stow can't see these in Applications, so you may not have installed them yet.", items: [] },
   ];
   const G = Object.fromEntries(groups.map((g) => [g.id, g]));
-  const put = (g, r, why) => { if (!used.has(r.p)) { used.add(r.p); G[g].items.push({ r, why }); } };
+  const put = (g, r, why, near) => { if (!used.has(r.p)) { used.add(r.p); G[g].items.push(near ? { r, why, near } : { r, why }); } };      // near: the thing that has to still be there when it's binned
   const may = (r) => S.yours(r.p, home) && !index.inProject(r.p) && !S.mayTouch(r.p, home);      // the slow check, so only for likely clutter
   const docs = home + "/Documents";
   for (const r of index.all()) {
@@ -79,10 +80,10 @@ function clutter(index, home, now = Date.now(), apps = null) {
     if (!may(r)) continue;
     const last = Math.max(r.m, r.b), age = now - last, loose = S.within(r.p, dl) || S.within(r.p, desk);
     if (partial) { if (age > DAY) put("partial", r, `Stopped ${S.ago(last, now)}`); continue; }
-    if (/^(dmg|pkg|mpkg|xip)$/.test(e) && loose) { if (age > 2 * DAY) { const a = apps && installedAs(r.n, apps), got = `Downloaded ${S.ago(r.b || r.m, now)}`; if (a) put("installers", r, `“${a}” is installed. ${got}`); else put("check", r, /^m?pkg$/.test(e) ? `This kind doesn't always leave an app behind. ${got}` : `Not in Applications. ${got}`); } continue; }
+    if (/^(dmg|pkg|mpkg|xip)$/.test(e) && loose) { if (age > 2 * DAY) { const a = apps && installedAs(r.n, apps), got = `Downloaded ${S.ago(r.b || r.m, now)}`; if (a) put("installers", r, `“${a}” is in Applications. ${got}`); else put("check", r, apps && likeApp(r.n, apps) ? `“${likeApp(r.n, apps)}” is in Applications, but it may be a different app. ${got}` : /^m?pkg$/.test(e) ? `This kind doesn't always leave an app behind. ${got}` : `Not in Applications. ${got}`); } continue; }
     if (r.k === "archive") {
-      const stem = S.fold(S.stemOf(r.n).replace(/\.tar$/i, "")), twin = (kids.get(r.d) || []).find((x) => x.p !== r.p && x.k !== "archive" && (x.q === stem || S.fold(S.stemOf(x.n)) === stem));
-      if (twin) { put("unzipped", r, `“${twin.n}” is beside it`); continue; }
+      const stem = S.fold(S.stemOf(r.n).replace(/\.tar$/i, "")), twin = (kids.get(r.d) || []).find((x) => x.p !== r.p && (x.t === "d" || x.t === "k") && (x.q === stem || S.fold(S.stemOf(x.n)) === stem) && !(x.t === "d" && (kids.get(x.p) || []).length === 0));
+      if (twin) { put("unzipped", r, `The folder “${S.show(twin.n)}” is beside it`, twin.p); continue; }
     }
     if (shot) { if (now - (r.b || r.m) > 30 * DAY) put("shots", r, `Taken ${S.ago(r.b || r.m, now)}`); continue; }
     if (r.t === "f" && r.s === 0) { if (loose || S.within(r.p, docs)) put("zero", r, "0 bytes"); continue; }
@@ -102,16 +103,18 @@ function clutter(index, home, now = Date.now(), apps = null) {
 
 /* ---- Sorting a messy folder ---- */
 const looseIn = (index, dir) => (index.children().get(dir) || []).filter((r) => r.t === "f" || r.t === "k").sort((a, b) => b.m - a.m);
+/* Apps and photo, music or video libraries are never part of a plan, even if a rule matches their name. "Move to…" is there if you really want to. */
+const sortable = (r) => r.k !== "app" && r.k !== "library";
 const MAIN_FOR = { image: "Pictures", video: "Movies", audio: "Music", doc: "Documents" };
 function ruleFor(r, rules) { return rules.find((x) => x.has && x.to && S.fold(x.has).split(",").map((w) => w.trim()).filter(Boolean).some((w) => r.q.includes(w))); }
 /* how: "kind" | "year" | "main" | "rules". Gives [{r, to: folder path, why}] */
 function sortPlan(index, dir, how, rules, home) {
   const out = [];
   for (const r of looseIn(index, dir)) {
-    if (S.mayTouch(r.p, home)) continue;
+    if (S.mayTouch(r.p, home) || !sortable(r)) continue;
     const rule = ruleFor(r, rules); let to = "", why = "";
     if (rule) { to = S.join(home, rule.to); why = `Your rule: name has “${rule.has}”`; }
-    else if (how === "rules" || r.k === "app" || r.k === "library") continue;
+    else if (how === "rules") continue;
     else {
       const K = S.KINDS[r.k];
       if (how === "main") to = MAIN_FOR[r.k] ? S.join(home, MAIN_FOR[r.k]) : S.join(home + "/Documents", K.folder);
@@ -171,5 +174,5 @@ function spaceIn(index, dir, max = 40) {
 }
 const biggest = (index, n = 200) => [...index.files()].filter((r) => !r.cloud && r.s > 0 && !index.inProject(r.p)).sort((a, b) => b.s - a.s).slice(0, n);
 
-Object.assign(S, { DUP_MIN, dupOk, dupCandidates, makeGroup, dupGroups, clutter, installedAs, looseIn, sortPlan, groupPlan, placesFor, treemap, spaceIn, biggest });
+Object.assign(S, { sortable, likeApp, DUP_MIN, dupOk, dupCandidates, makeGroup, dupGroups, clutter, installedAs, looseIn, sortPlan, groupPlan, placesFor, treemap, spaceIn, biggest });
 })();

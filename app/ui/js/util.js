@@ -41,10 +41,14 @@ const basename = (p) => p.slice(p.lastIndexOf("/") + 1);
 const join = (d, n) => (d === "/" ? "/" + n : d + "/" + n);
 const within = (p, d) => p === d || p.startsWith(d === "/" ? "/" : d + "/");
 const fold = (s) => s.normalize("NFC").toLowerCase();
+/* For searching only: the same with accents taken off, so "cafe" finds "Café". Never used to decide whether two names are one file. */
+const bare = (s) => fold(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/* The Mac keeps a slash in a name as a colon, because a slash divides folders. People should see, and type, the slash. */
+const show = (n) => (n.includes(":") ? n.replace(/:/g, "/") : n);
 
 /* A file or folder name the Mac will accept, or "" */
 function cleanName(s) {
-  s = String(s).replace(/[\u0000-\u001f\u007f]/g, "").replace(/[/:]/g, "-").trim();
+  s = String(s).replace(/[\u0000-\u001f\u007f]/g, "").replace(/:/g, "-").replace(/\//g, ":").trim();
   if (!s || s === "." || s === ".." || s.startsWith(".") || new TextEncoder().encode(s).length > 250) return "";
   return s;
 }
@@ -55,9 +59,9 @@ function cleanRel(s) {
   const out = parts.map(cleanName);
   return out.every(Boolean) ? out.join("/") : "";
 }
-/* "report.pdf" -> "report 2.pdf", "report 3.pdf" */
-function numbered(name, n) {
-  const e = extOf(name);
+/* "report.pdf" -> "report 2.pdf". A folder has no ending, so "Site visit 22.10.2026" -> "Site visit 22.10.2026 2" */
+function numbered(name, n, folder = false) {
+  const e = folder ? "" : extOf(name);
   return e ? `${name.slice(0, name.length - e.length - 1)} ${n}.${name.slice(name.length - e.length)}` : `${name} ${n}`;
 }
 
@@ -91,6 +95,6 @@ function ago(t, now = Date.now()) {
   const y = Math.floor(d / 365.25) || 1; return `${plural(y, "year")} ago`;
 }
 
-Object.assign(Stow, { KINDS, EXT, PACKAGES, DEV_DIRS, isPackage, extOf, stemOf, kindOf, dirname, basename, join, within, fold,
+Object.assign(Stow, { KINDS, EXT, PACKAGES, DEV_DIRS, isPackage, extOf, stemOf, kindOf, dirname, basename, join, within, fold, bare, show,
   cleanName, cleanRel, numbered, num, size, plural, when, ago, MONTHS, DAY, startOfDay });
 })();

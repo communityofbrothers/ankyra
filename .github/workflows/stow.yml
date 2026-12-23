@@ -1,5 +1,5 @@
 name: Stow (temporary)
-on: { push: { branches: ["stow-temp"], paths-ignore: ["seen/**"] } }
+on: { push: { branches: ["stow-temp"], paths-ignore: ["seen/**", "probe/**", ".github/workflows/probe.yml"] } }
 permissions: { contents: write }
 jobs:
   mac:

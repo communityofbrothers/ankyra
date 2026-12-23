@@ -1,0 +1,13 @@
+name: Stow probe (temporary)
+on: { push: { branches: ["stow-temp"], paths: ["probe/**"] } }
+permissions: { contents: write }
+jobs:
+  probe:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p seen; probe/run.sh > seen/probe-${{ matrix.os }}.txt 2>&1 || true
+      - run: |
+          git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Probe notes"; for i in 1 2 3; do git pull -q --rebase origin stow-temp && git push -q origin HEAD:stow-temp && break; sleep 3; done

@@ -1,0 +1,47 @@
+/dev/disk6s1 on /Volumes/StowA (apfs, local, nodev, nosuid, journaled, noowners, nobrowse, mounted by runner)
+/dev/disk7s1 on /Volumes/StowH (hfs, local, nodev, nosuid, noowners, nobrowse, mounted by runner)
+/dev/disk8s1 on /Volumes/StowX (exfat, local, nodev, nosuid, noowners, noatime, nobrowse, fskit, mounted by runner)
+
+ok   one-step move works through macOS, with odd names 
+       helper running: 1
+ok   it's quick 
+       0.92 ms each
+ok   it never replaces a file or folder 
+ok   a race: another program keeps taking the name, and nothing of theirs is ever lost 
+       Stow got 185, the other program got 215
+ok   only the capitals change 
+ok   apfs: on that drive, a move never replaces, and capitals can change 
+ok   hfs: on that drive, a move never replaces, and capitals can change 
+FAIL exfat: on that drive, a move never replaces, and capitals can change 
+     AssertionError [ERR_ASSERTION]: Missing expected rejection.
+         at async /Users/runner/work/ankyra/ankyra/test/core-mac.js:17:338
+         at async T (/Users/runner/work/ankyra/ankyra/test/core-mac.js:4:53)
+         at async /Users/runner/work/ankyra/ankyra/test/core-mac.js:17:65
+ok   apfs: moving to it copies, checks, then bins the original. Tags come too 
+       and back again
+ok   hfs: moving to it copies, checks, then bins the original. Tags come too 
+       and back again
+rm: /Volumes/StowX/Trip exfat: Directory not empty
+mv: /bin/rm /Volumes/StowX/Trip exfat: terminated with 1 (non-zero) status
+ok   exfat: moving to it copies, checks, then bins the original. Tags come too 
+       and back again
+ok   a drive with no Bin: the original stays and you're told 
+       The original stayed too, because it couldn't go to the Bin.
+ok   stopping partway leaves nothing behind 
+ok   a full drive is noticed before it starts 
+ok   a shortcut into Library doesn't get round the rules 
+FAIL saving a document in its app still lets it be undone; swapping it doesn't 
+     Error: Command failed: osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSFileManager.defaultManager.replaceItemAtURLWithItemAtURLBackupItemNameOptionsResultingItemURLError($.NSURL.fileURLWithPath("/Users/runner/stowcore-rLINRq/Documents/letter.txt"), (()=>{$("two").writeToFileAtomicallyEncodingError("/Users/runner/stowcore-rLINRq/Documents/letter.txt.new", true, 4, null); return $.NSURL.fileURLWithPath("/Users/runner/stowcore-rLINRq/Documents/letter.txt.new")})(), null, 0, null, null)'
+     *** Terminating app due to uncaught exception 'NSInvalidArgumentException', reason: '-[NSNull length]: unrecognized selector sent to instance 0x1fb484328'
+     *** First throw call stack:
+     (
+     	0   CoreFoundation                      0x000000018c1a43b0 __exceptionPreprocess + 176
+     	1   libobjc.A.dylib                     0x000000018bc66b90 objc_exception_throw + 88
+     	2   CoreFoundation                      0x000000018c261614 -[NSObject(NSObject) __retain_OA] + 0
+ok   drives are described properly 
+       StowA can change 403BFCFF-1E1A, StowH can change FEDFE44F-2AB1, StowR read only B3B942FB-49B0, StowX can change 91D40065-E10D
+ok   sharing: the AirDrop script runs 
+       AirDrop here: yes, for a file: yes 
+ok   sharing: the same script finishes and reports back, tried with a service this test Mac does have 
+       sent
+17 passed, 2 failed

@@ -1,5 +1,0 @@
-function run(a) { ObjC.import("AppKit"); ObjC.import("UniformTypeIdentifiers"); const w = $.NSWorkspace.sharedWorkspace, T = (t) => $.UTType.typeWithIdentifier(t);
-  const now = (t) => { const u = w.URLForApplicationToOpenContentType(T(t)); if (u.isNil()) return ""; const b = $.NSBundle.bundleWithURL(u); return b.isNil() || b.bundleIdentifier.isNil() ? "" : ObjC.unwrap(b.bundleIdentifier); };
-  if (a[0] === "get") return JSON.stringify(a.slice(1).map(now));
-  const u = w.URLForApplicationWithBundleIdentifier(a[1]); if (u.isNil()) return "missing"; if (now(a[2]) === a[1]) return "yes"; w.setDefaultApplicationAtURLToOpenContentTypeCompletionHandler(u, T(a[2]), $());
-  for (let i = 0; i < +a[3] * 4; i++) { $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.25)); if (now(a[2]) === a[1]) return "yes"; } return "no"; }

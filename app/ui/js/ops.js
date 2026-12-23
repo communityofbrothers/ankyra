@@ -113,8 +113,8 @@ class Ops {
   /* Takes things back out of the Bin. Each one is known by its identity on the disk, so two files with one name can't be mixed up. */
   async unbin(h) {
     const done = [], failed = []; if (!this.be.own || h.undone) return { done, failed }; const b = await this.be.binned(); if (b.locked) return { done, failed, locked: true };
-    const ids = new Map(b.items.map((x) => [x.id, x])), froms = new Map(b.items.filter((x) => x.from).map((x) => [x.from, x]));
-    for (const x of h.items) if (!x.back) try { const at = (x.id && ids.get(x.id)) || (!x.id && froms.get(x.from)); if (!at) throw new Error("It isn't in the Bin any more."); x.back = await this.be.restore(at.p, x.from); done.push(x); await this.soon(); } catch (e) { failed.push({ p: x.from, why: say(e) }); }
+    const ids = S.binMap(b.items), froms = new Map(b.items.filter((x) => x.from).map((x) => [x.from, x]));
+    for (const x of h.items) if (!x.back) try { const at = (x.id && ids(x.id, x.from)) || (!x.id && froms.get(x.from)); if (!at) throw new Error("It isn't in the Bin any more."); x.back = await this.be.restore(at.p, x.from); done.push(x); await this.soon(); } catch (e) { failed.push({ p: x.from, why: say(e) }); }
     if (h.items.every((x) => x.back)) h.undone = true; await this.save(); return { done, failed };
   }
   /* Puts moved and renamed things back, one at a time, and remembers which ones are done, so the rest can be tried again.

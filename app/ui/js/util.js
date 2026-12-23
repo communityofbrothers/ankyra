@@ -95,6 +95,13 @@ function ago(t, now = Date.now()) {
   const y = Math.floor(d / 365.25) || 1; return `${plural(y, "year")} ago`;
 }
 
-Object.assign(Stow, { KINDS, EXT, PACKAGES, DEV_DIRS, isPackage, extOf, stemOf, kindOf, dirname, basename, join, within, fold, bare, show,
+/* Matching things in the Bin with Stow's record of binning them. A record holds a drive, a number, and the moment the thing was made. Older records have only
+   the first two. If several could match, the one that still has its old name is chosen, and if none does, nothing is guessed. */
+const binKeys = (id) => { const [d, i, b] = String(id || "").split(":"); return !i ? [] : b && b !== "0" ? [`${i}|${b}`, `${d}:${i}`] : [`${d}:${i}`]; };
+const pairUp = (l, name) => { if (!l || !l.length) return undefined; const st = fold(stemOf(name)); return l.find((x) => x.n === name) || (l.length === 1 ? l[0] : l.find((x) => fold(x.n).startsWith(st))); };
+function binMap(items) { const m = new Map(); for (const x of items) for (const k of new Set(binKeys(x.id))) m.has(k) ? m.get(k).push(x) : m.set(k, [x]); return (id, from) => pairUp(m.get(binKeys(id)[0]), basename(from)); }
+function binLog(history) { const m = new Map(); for (const h of history) if (h.kind === "bin") for (const i of h.items) if (!i.back && i.id) { const k = binKeys(i.id)[0], e = { n: basename(i.from), i, h }; m.has(k) ? m.get(k).push(e) : m.set(k, [e]); } return (id, name) => { for (const k of binKeys(id)) { const l = m.get(k); if (!l) continue; const st = fold(stemOf(name)), e = l.find((x) => x.n === name) || l.find((x) => st.startsWith(fold(stemOf(x.n)))) || (l.length === 1 ? l[0] : null); if (e) return e; } return null; }; }
+
+Object.assign(Stow, { binMap, binLog, KINDS, EXT, PACKAGES, DEV_DIRS, isPackage, extOf, stemOf, kindOf, dirname, basename, join, within, fold, bare, show,
   cleanName, cleanRel, numbered, num, size, plural, when, ago, MONTHS, DAY, startOfDay });
 })();

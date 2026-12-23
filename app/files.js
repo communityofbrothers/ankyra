@@ -1,7 +1,7 @@
 /* Everything that changes one of your files is done here, for the screens and for the parts beside this one.
    The rules: never take the place of anything, never call a job done until it's been checked, and write down each step before and after,
    so a crash, a full drive or a pulled-out one can't leave a change nobody knows about. */
-const fs = require("fs"), fp = fs.promises, path = require("path"), tools = require("./tools"), { run, there, free, put, settle, keyOf, sameKey, inside, alike, unmoved, sameBytes } = tools;
+const fs = require("fs"), fp = fs.promises, path = require("path"), tools = require("./tools"), { run, there, free, put, settle, keyOf, sameKey, inside, alike, unmoved, sameBytes } = tools, { idOf } = require("./bin");
 const HID = /\/\.stow-(?:unpack|copy|install)-[a-z0-9]{6,}$/, tag = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), driveOf = (p) => (/^\/Volumes\/[^/]+/.exec(p) || [""])[0];
 const plain = (e) => { const c = e.code || "", m = String(e.message || e); if (c === "ENOSPC" || /no space/i.test(m)) return new Error("The drive is full."); if (/^E(PERM|ACCES)$/.test(c) || /denied|not permitted/i.test(m)) return new Error("macOS didn't allow it."); if (c === "EROFS") return new Error("That drive can only be read."); return e; };
 
@@ -90,7 +90,7 @@ module.exports = ({ S, HOME, DATA, touch, str, trash, tell = () => {} }) => {
     } catch (e) { await after({ job, n, off: 1 }); throw plain(e); } finally { if (tmp) await pend.clear(tmp); w.end(); }
   }
   async function bin(job, p, size) {
-    await guard(p); const s = await fp.lstat(p), id = s.dev + ":" + s.ino, n = nth(), w = start(job); try { await before({ job, n, op: "bin", from: p, s: +size || 0, id }); await trash(p); if (await there(p) && (await fp.lstat(p)).ino === s.ino) throw new Error("macOS couldn't move it to the Bin."); await after({ job, n, done: 1 }); return { id }; } catch (e) { await after({ job, n, off: 1 }); throw plain(e); } finally { w.end(); }
+    await guard(p); const s = await fp.lstat(p), id = idOf(s), n = nth(), w = start(job); try { await before({ job, n, op: "bin", from: p, s: +size || 0, id }); await trash(p); if (await there(p) && (await fp.lstat(p)).ino === s.ino) throw new Error("macOS couldn't move it to the Bin."); await after({ job, n, done: 1 }); return { id }; } catch (e) { await after({ job, n, off: 1 }); throw plain(e); } finally { w.end(); }
   }
   /* What's really inside a folder, hidden things included. "bad" means some of it couldn't be read, so the count isn't the whole story. */
   async function count_(p) { let n = 0, bad = false; const till = Date.now() + 2500, walk = async (d) => { let es; try { es = await fp.readdir(d, { withFileTypes: true }); } catch { bad = true; return; } for (const e of es) { if (n > 50000 || Date.now() > till) { bad = true; return; } if (e.isDirectory()) await walk(path.join(d, e.name)); else if (e.name !== ".DS_Store" && e.name !== ".localized") n++; } }; await walk(str(p)); return { n, bad }; }

@@ -5,13 +5,12 @@ const S = globalThis.Stow, { h, icon, fileIcon, btn, ib } = S;
 S.views.bin = (A) => {
   const body = h("div.scroll"), foot = h("div.selbar.keep", { hidden: true }), el = h("div.stack", body, foot), sel = new Set(); let data = null, show = 100, my = 0, find = "", putting = false;
   /* Where each thing was: Stow's own record first, then Finder's note */
-  const whence = (x) => { for (const k of A.history) if (k.kind === "bin") for (const i of k.items) if (i.id === x.id && !i.back) return i.from; return x.from; };
-  async function load() { const n = ++my; const b = await A.lookInBin(); if (n !== my) return; b.items.forEach((x) => { x.was = whence(x); x.d = x.was ? S.dirname(x.was) : ""; }); data = b; for (const p of sel) if (!b.items.some((x) => x.p === p)) sel.delete(p); paint(); }
+  async function load() { const n = ++my; const b = await A.lookInBin(); if (n !== my) return; const log = S.binLog(A.history); b.items.forEach((x) => { const e = log(x.id, x.n); x.was = e ? e.i.from : x.from; x.d = x.was ? S.dirname(x.was) : ""; }); data = b; for (const p of sel) if (!b.items.some((x) => x.p === p)) sel.delete(p); paint(); }
   async function back(xs) {
     if (putting) return; putting = true;
     try {
       let dir = ""; const lost = xs.filter((x) => !x.was || S.mayTouch(S.dirname(x.was), A.be.home, true) || !A.here(x.was)); if (lost.length) { dir = await A.pickFolder(lost.length === 1 ? `Where should “${lost[0].n}” go?` : `Where should these ${S.num(lost.length)} go?`); if (!dir) return; }
-      const done = [], failed = []; await A.work("files", xs.length, async (step) => { for (const [i, x] of xs.entries()) { const to = lost.includes(x) ? S.join(dir, x.n) : x.was; try { done.push(await A.be.restore(x.p, to)); for (const k of A.history) if (k.kind === "bin") { const it = k.items.find((v) => v.id === x.id && !v.back); if (it) { it.back = done[done.length - 1]; if (k.items.every((v) => v.back)) k.undone = true; } } } catch (e) { failed.push({ p: x.p, why: S.sayError(e) }); } step(i + 1, xs.length); } });
+      const done = [], failed = []; await A.work("files", xs.length, async (step) => { for (const [i, x] of xs.entries()) { const to = lost.includes(x) ? S.join(dir, x.n) : x.was; try { done.push(await A.be.restore(x.p, to)); const e = S.binLog(A.history)(x.id, x.n); if (e) { e.i.back = done[done.length - 1]; if (e.h.items.every((v) => v.back)) e.h.undone = true; } } catch (e) { failed.push({ p: x.p, why: S.sayError(e) }); } step(i + 1, xs.length); } });
       A.keep(); sel.clear(); await A.readIn([...new Set(done.map(S.dirname))]);
       if (done.length) S.toast(done.length === 1 ? `“${S.show(S.basename(done[0]))}” is back in ${A.short(S.dirname(done[0]))}` : `${S.plural(done.length, "item")} put back`, done.length === 1 ? { label: "Show it", fn: () => A.go("files", { dir: S.dirname(done[0]), show: done[0] }) } : {}); if (failed.length) S.toast(A.why(failed), { bad: true });
     } finally { A.did({ no: "The last thing you did was put something back from the Bin." }); putting = false; await load(); }

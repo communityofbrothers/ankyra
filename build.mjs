@@ -1,6 +1,6 @@
 // Test builds for this Mac. The version for download isn't made here: it arrives already signed and is put back together from "parts".
 import { packager } from "@electron/packager"; import { flipFuses, FuseVersion, FuseV1Options as F } from "@electron/fuses"; import { execSync } from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import os from "node:os";
-const sh = (c) => execSync(c, { stdio: "inherit" }), why = "Stow lists your files here so you can find, sort and tidy them.", M = process.arch === "arm64" && os.release().startsWith("25.");
+const sh = (c) => execSync(c, { stdio: "inherit" }), why = "Stow lists your files here so you can find, sort and tidy them.", M = process.arch === "arm64";
 fs.rmSync("signed", { recursive: true, force: true }); fs.mkdirSync("stow.iconset", { recursive: true }); for (const s of [16, 32, 128, 256, 512]) { sh(`sips -z ${s} ${s} icon.png --out stow.iconset/icon_${s}x${s}.png >/dev/null`); sh(`sips -z ${s * 2} ${s * 2} icon.png --out stow.iconset/icon_${s}x${s}@2x.png >/dev/null`); } sh("iconutil -c icns stow.iconset -o stow.icns");
 const TYPES = [["Folder", ["public.folder", "public.volume"]], ["Zip or other packed file", ["public.zip-archive", "public.tar-archive", "org.gnu.gnu-zip-archive", "org.7-zip.7-zip-archive", "com.rarlab.rar-archive"]], ["Disk image", ["com.apple.disk-image-udif", "public.iso-image"]]];
 for (const kind of M ? ["test"] : ["test", "final"]) {

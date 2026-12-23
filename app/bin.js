@@ -16,7 +16,7 @@ function readNotes(b) {
 }
 /* Finder writes the place in full, sometimes by way of the hidden Data volume */
 const whence = (root, w, n) => { const p = path.join("/", w.dir.replace(/^\/?System\/Volumes\/Data(?=\/)/, "")); return path.join(root === "/" || p.startsWith(root) || /^\/Users\//.test(p) ? p : path.join(root, p), w.name || n); };
-const idOf = (s) => s.dev + ":" + s.ino;
+const idOf = (s) => `${s.dev}:${s.ino}:${Math.round(s.birthtimeMs || 0)}`;      // the moment it was made is in there because memory sticks can give two things the same number
 module.exports = ({ S, HOME, touch, str, files }) => {
   const uid = process.getuid ? process.getuid() : 501, CLOUD = HOME + "/Library/Mobile Documents/com~apple~CloudDocs";
   async function places() { const out = [{ dir: HOME + "/.Trash", root: "/" }, { dir: CLOUD + "/.Trash", root: "/" }]; for (const e of await fp.readdir("/Volumes", { withFileTypes: true }).catch(() => [])) if (e.isDirectory()) out.push({ dir: `/Volumes/${e.name}/.Trashes/${uid}`, root: `/Volumes/${e.name}/` }); return out; }

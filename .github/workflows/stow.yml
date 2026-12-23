@@ -1,6 +1,7 @@
 name: Stow (temporary)
 on: { push: { branches: ["stow-temp"], paths-ignore: ["seen/**", "probe/**", ".github/workflows/probe.yml"] } }
 permissions: { contents: write }
+concurrency: { group: stow, cancel-in-progress: true }
 jobs:
   mac:
     strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
@@ -34,15 +35,15 @@ jobs:
         env: { REQ: "fade0c000000004c000000010000000600000002000000116170702e73746f772e706572736f6e616c000000000000040000000000000014a54fdb5ea9b084833daa533f28e7639478197ccb" }
         run: |
           set -o pipefail; pkill -f Stow.app || true; sleep 2; rm -rf "$HOME/Library/Application Support/Stow"; ditto "$(grep ^final= paths.txt | cut -d= -f2-)" /Applications/Stow.app
-          [ "${{ matrix.os }}" = macos-26 ] || export REQ=""
+          [ "${{ matrix.os }}" != macos-15-intel ] || export REQ=""
           node test/mac2.js "$(grep ^next= paths.txt | cut -d= -f2-)" 2>&1 | tee "seen/${{ matrix.os }}/4-new.txt"
       - name: Make the download
-        if: matrix.os == 'macos-26'
+        if: matrix.os != 'macos-15-intel'
         run: |
           A="$(grep ^final= paths.txt | cut -d= -f2-)"; mkdir dmg && ditto "$A" dmg/Stow.app && ln -s /Applications dmg/Applications; for i in 1 2 3 4; do hdiutil create -volname Stow -srcfolder dmg -ov -format UDZO "Stow 1.2.dmg" && break; sleep 5; done; hdiutil attach -nobrowse "Stow 1.2.dmg"; codesign --verify --deep --strict --verbose=2 /Volumes/Stow/Stow.app; codesign -dvv /Volumes/Stow/Stow.app; hdiutil detach /Volumes/Stow; ls -la "Stow 1.2.dmg"; shasum -a 256 "Stow 1.2.dmg" | tee "seen/${{ matrix.os }}/5-download.txt"
       - name: From 1.1 to 1.2, the way it will really be done
         id: up
-        if: matrix.os == 'macos-26'
+        if: matrix.os != 'macos-15-intel'
         continue-on-error: true
         env: { REQ: "fade0c000000004c000000010000000600000002000000116170702e73746f772e706572736f6e616c000000000000040000000000000014a54fdb5ea9b084833daa533f28e7639478197ccb" }
         run: |
@@ -53,10 +54,10 @@ jobs:
         continue-on-error: true
         run: |
           for f in shots/*.png; do sips -Z 1300 -s format jpeg "$f" --out "seen/${{ matrix.os }}/$(basename "$f" .png).jpg" >/dev/null; done
-          git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Results" ; for i in 1 2 3 4 5; do git pull -q --rebase origin stow-temp && git push -q origin HEAD:stow-temp && break; sleep 4; done
+          git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Results" ; for i in 1 2 3 4 5; do git fetch -q origin stow-temp && git rebase -q -X theirs FETCH_HEAD && git push -q origin HEAD:stow-temp && break; sleep 4; done
       - name: Put the download up
-        if: matrix.os == 'macos-26' && steps.old.outcome == 'success' && steps.new.outcome == 'success' && steps.eng.outcome == 'success' && steps.core.outcome == 'success' && steps.up.outcome == 'success'
+        if: matrix.os != 'macos-15-intel' && steps.old.outcome == 'success' && steps.new.outcome == 'success' && steps.eng.outcome == 'success' && steps.core.outcome == 'success' && steps.up.outcome == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "stow-1.2-$GITHUB_RUN_NUMBER" "Stow 1.2.dmg" --target "$GITHUB_SHA" --prerelease --title "Stow 1.2 (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
+        run: gh release create "stow-1.2-$GITHUB_RUN_NUMBER-${{ matrix.os }}" "Stow 1.2.dmg" --target "$GITHUB_SHA" --prerelease --title "Stow 1.2 (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
       - if: steps.old.outcome != 'success' || steps.new.outcome != 'success' || steps.eng.outcome != 'success' || steps.core.outcome != 'success' || steps.up.outcome == 'failure'
         run: exit 1

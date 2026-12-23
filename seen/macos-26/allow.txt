@@ -1,0 +1,2 @@
+ALLOW: CoreServicesUIAgent asks: Do you want all documents with the extension “.zip” to open with “Stow”, or to keep using “Archive Utility”? / pressed Use “Stow”; 
+ALLOW: CoreServicesUIAgent asks: Do you want all documents with the extension “.zip” to open with “Archive Utility”, or to keep using “Stow”? / pressed Use “Archive Utility”; 

@@ -1,0 +1,25 @@
+ok   asks first
+  190     1 Ss     02:16 /usr/libexec/findmydeviced
+  217     1 Ss     02:15 /usr/libexec/findmybeaconingd
+  407     1 S      02:07 /usr/libexec/findmylocateagent
+ 1761  1758 S<     00:16 tee seen/macos-26/3-earlier.txt
+ 1810  1779 S<s    00:08 /bin/sh -c H="$1"; F="$2"; C="$3"; shift 3\012/usr/bin/find -x "$@" -mindepth 1 \( -path "$H/Library" -o \( -name '.*' ! -nam
+ 1811  1810 S<     00:08 /usr/bin/find -x /Users/runner -mindepth 1 ( -path /Users/runner/Library -o ( -name .* ! -name .git ) ) -prune -o ( -type d (
+ 1812  1810 S<     00:08 /usr/bin/xargs -0 -n 1000 /usr/bin/stat -n -f %HT^_%z^_%m^_%B^_NaN^_%d:%i^_%N^^
+ 1813  1810 S<     00:08 /usr/bin/tee /Users/runner/Library/Application Support/Stow/index.tmp
+ 1967  1812 R<     00:01 /usr/bin/stat -n -f %HT^_%z^_%m^_%B^_%f^_%d:%i^_%N^^ /Users/runner/actions-runner/cached/externals/node20/include/node/openss
+
+      {"n":105420,"disk":{"total":343073095680,"free":101828599808},"fmt":true,"home":"/Users/runner"}
+ok   reads the real home folder
+ok   list matches this Mac's disk
+ok   dates and sizes are right
+ok   previews made by macOS: picture and PDF
+ok   duplicates found and binned into the real Bin
+ok   sort, then undo
+ok   change only the capitals of a name
+ok   truly empty folder spotted
+ok   open, Quick Look and Show in Finder run
+ok   search inside files doesn't fail
+ok   Library is refused
+ok   no errors
+13 passed, 0 failed

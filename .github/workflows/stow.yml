@@ -10,6 +10,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: sw_vers; uname -m; npm install --no-audit --no-fund; mkdir -p "seen/${{ matrix.os }}"
       - name: Engine and random-use tests with real macOS commands
+        id: eng
+        continue-on-error: true
         run: |
           set -o pipefail; (node test/engine.js && for s in 1 2 3 4; do node test/fuzz.js $s; done) 2>&1 | tee "seen/${{ matrix.os }}/1-engine.txt"
       - name: Moving, copying and sharing, on real kinds of drive
@@ -53,8 +55,8 @@ jobs:
           for f in shots/*.png; do sips -Z 1300 -s format jpeg "$f" --out "seen/${{ matrix.os }}/$(basename "$f" .png).jpg" >/dev/null; done
           git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Results" ; for i in 1 2 3 4 5; do git pull -q --rebase origin stow-temp && git push -q origin HEAD:stow-temp && break; sleep 4; done
       - name: Put the download up
-        if: matrix.os == 'macos-26' && steps.old.outcome == 'success' && steps.new.outcome == 'success' && steps.core.outcome == 'success' && steps.up.outcome == 'success'
+        if: matrix.os == 'macos-26' && steps.old.outcome == 'success' && steps.new.outcome == 'success' && steps.eng.outcome == 'success' && steps.core.outcome == 'success' && steps.up.outcome == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "stow-1.2-$GITHUB_RUN_NUMBER" "Stow 1.2.dmg" --target "$GITHUB_SHA" --prerelease --title "Stow 1.2 (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
-      - if: steps.old.outcome != 'success' || steps.new.outcome != 'success' || steps.core.outcome != 'success' || steps.up.outcome == 'failure'
+      - if: steps.old.outcome != 'success' || steps.new.outcome != 'success' || steps.eng.outcome != 'success' || steps.core.outcome != 'success' || steps.up.outcome == 'failure'
         run: exit 1

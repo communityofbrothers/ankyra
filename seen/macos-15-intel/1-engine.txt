@@ -1,4 +1,0 @@
-FAIL rename rules 
-    There's already something called “Two.txt” here.
-   120k files: totals 338 ms, search 80 ms, clutter 100 ms
-60 passed, 1 failed

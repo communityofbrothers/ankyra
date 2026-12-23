@@ -14,3 +14,4 @@ module.exports = (home, bin) => { const log = []; const err = (e) => { throw new
       if (/qlmanage|mdfind|\/open$/.test(cmd)) { cmd = "/bin/true"; args = []; }
       const p = spawn(cmd, args); p.stdout.setEncoding("utf8"); p.stderr.setEncoding("utf8"); return { stdout: p.stdout, stderr: p.stderr, on: (e, f) => p.on(e, f), kill: async () => p.kill() }; } } } }; };
 module.exports.ci = ci;
+module.exports.key = async (p) => { try { const s = fs.lstatSync(ci(p)); return s.ino + ":" + s.birthtimeMs; } catch { return ""; } };

@@ -82,3 +82,6 @@ input{font:500 16px var(--f);color:var(--ink);background:none;border:0;width:100
 .placerow{display:flex;align-items:center;flex:none}.placerow .place{flex:1;min-width:0}.placerow .ib{width:34px;height:34px}
 .steps3{text-align:left;display:grid;gap:8px;padding-left:22px;max-width:520px;color:#c6d3f7;font-size:16px;line-height:1.45}.steps3 b{color:var(--ink)}.hero .ring>svg:only-child{position:absolute;inset:0;margin:auto;width:56px;height:56px;transform:none}.hero .peek-row{justify-content:center}
 .binfind{display:block;width:100%;height:42px;margin-bottom:14px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#0a1233;color:var(--ink);font:inherit}.crow .btn.small{flex:none}
+.hero .ring.plain{width:96px;height:96px}
+@media(min-width:641px) and (max-width:1120px){.selbar:not(.keep){flex-wrap:wrap}.selbar:not(.keep) .selinfo{flex:1 0 100%}.selbar:not(.keep) .btn{flex:1 1 auto;min-width:max-content;padding:0 10px}.selbar:not(.keep) .btn svg{display:none}}
+@media(max-height:760px) and (min-width:641px){#rail{padding:6px 7px;gap:0}#rail button{padding:5px 2px;gap:1px;font-size:12.500px}#rail button svg{width:20px;height:20px}.hero{padding-top:2vh;gap:10px}}

@@ -25,7 +25,7 @@ jobs:
         continue-on-error: true
         env: { REQ: "fade0c000000004c000000010000000600000002000000116170702e73746f772e706572736f6e616c000000000000040000000000000014a54fdb5ea9b084833daa533f28e7639478197ccb" }
         run: |
-          set -o pipefail; pkill -f Stow.app; rm -rf "$HOME/Library/Application Support/Stow"; ditto "$(grep ^final= paths.txt | cut -d= -f2-)" /Applications/Stow.app
+          set -o pipefail; pkill -f Stow.app || true; sleep 2; rm -rf "$HOME/Library/Application Support/Stow"; ditto "$(grep ^final= paths.txt | cut -d= -f2-)" /Applications/Stow.app
           [ "${{ matrix.os }}" = macos-26 ] || export REQ=""
           node test/mac2.js "$(grep ^next= paths.txt | cut -d= -f2-)" 2>&1 | tee "seen/${{ matrix.os }}/4-new.txt"
       - name: Make the download

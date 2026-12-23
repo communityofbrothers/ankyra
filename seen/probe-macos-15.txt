@@ -1,0 +1,75 @@
++ sw_vers
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+++ dirname probe/run.sh
++ cd probe
++ osascript -l JavaScript v.js get public.zip-archive public.folder
+v.js: execution error: Error: Error: nothing found to import (-2700)
++ echo 'rc 1'
+rc 1
+++ cat v.js
++ osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit"); ObjC.import("UniformTypeIdentifiers"); const w = $.NSWorkspace.sharedWorkspace, T = (t) => $.UTType.typeWithIdentifier(t);
+  const now = (t) => { const u = w.URLForApplicationToOpenContentType(T(t)); if (u.isNil()) return ""; const b = $.NSBundle.bundleWithURL(u); return b.isNil() || b.bundleIdentifier.isNil() ? "" : ObjC.unwrap(b.bundleIdentifier); };
+  if (a[0] === "get") return JSON.stringify(a.slice(1).map(now));
+  const u = w.URLForApplicationWithBundleIdentifier(a[1]); if (u.isNil()) return "missing"; if (now(a[2]) === a[1]) return "yes"; w.setDefaultApplicationAtURLToOpenContentTypeCompletionHandler(u, T(a[2]), $());
+  for (let i = 0; i < +a[3] * 4; i++) { $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.25)); if (now(a[2]) === a[1]) return "yes"; } return "no"; }' get public.zip-archive
+execution error: Error: Error: nothing found to import (-2700)
++ echo 'rc 1'
+rc 1
++ osascript -l JavaScript -e 'function run(a){ObjC.import("AppKit"); ObjC.import("UniformTypeIdentifiers"); return typeof $.UTType + " " + typeof $.NSWorkspace}'
+execution error: Error: Error: nothing found to import (-2700)
++ osascript -l JavaScript -e 'function run(a){ObjC.import("AppKit"); ObjC.import("UniformTypeIdentifiers"); const t=$.UTType.typeWithIdentifier("public.zip-archive"); return ObjC.unwrap(t.identifier)}'
+execution error: Error: Error: nothing found to import (-2700)
++ osascript -l JavaScript -e 'function run(a){ObjC.import("AppKit"); ObjC.import("UniformTypeIdentifiers"); const u=$.NSWorkspace.sharedWorkspace.URLForApplicationToOpenContentType($.UTType.typeWithIdentifier("public.zip-archive")); return ObjC.unwrap(u.path)}'
+execution error: Error: Error: nothing found to import (-2700)
++ osascript -l JavaScript -e 'function run(a){ObjC.import("AppKit"); const f=$.NSBundle.bundleWithPath("/System/Library/Frameworks/UniformTypeIdentifiers.framework"); f.load; const C=$.NSClassFromString("UTType"); const u=$.NSWorkspace.sharedWorkspace.URLForApplicationToOpenContentType(C.typeWithIdentifier("public.zip-archive")); return ObjC.unwrap(u.path)}'
+/System/Library/CoreServices/Applications/Archive Utility.app
++ osascript -l JavaScript -e 'function run(a){ObjC.import("AppKit"); const u=$.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.fileURLWithPath(a[0])); return ObjC.unwrap(u.path)}' /Users/runner/work/ankyra/ankyra/probe
+/System/Library/CoreServices/Finder.app
++ osascript -l JavaScript -e 'function run(a){ObjC.import("CoreServices"); const h=$.LSCopyDefaultRoleHandlerForContentType($(a[0]), 0xffffffff); return typeof h + " " + ObjC.unwrap(ObjC.castRefToObject(h))}' public.zip-archive
+function com.apple.archiveutility
++ echo '--- set, no handler'
+--- set, no handler
++ mkdir -p /Applications/P.app/Contents/MacOS
++ cp /bin/echo /Applications/P.app/Contents/MacOS/P
++ echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>app.stow.p</string><key>CFBundleExecutable</key><string>P</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.folder</string><string>public.zip-archive</string></array></dict></array></dict></plist>'
++ codesign -f -s - /Applications/P.app
+/Applications/P.app: replacing existing signature
++ /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/P.app
++ ../allow.sh
++ for m in 1 2
++ '[' 1 = 1 ']'
++ H='$()'
++ osascript -l JavaScript -e 'function run(a){ObjC.import("AppKit"); ObjC.import("UniformTypeIdentifiers"); const w=$.NSWorkspace.sharedWorkspace; w.setDefaultApplicationAtURLToOpenContentTypeCompletionHandler($.NSURL.fileURLWithPath("/Applications/P.app"), $.UTType.typeWithIdentifier("public.zip-archive"), $()); for(let i=0;i<40;i++) $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.25)); return ObjC.unwrap(w.URLForApplicationToOpenContentType($.UTType.typeWithIdentifier("public.zip-archive")).path)}'
+execution error: Error: Error: nothing found to import (-2700)
++ echo 'rc 1'
+rc 1
++ for m in 1 2
++ '[' 2 = 1 ']'
++ H=null
++ osascript -l JavaScript -e 'function run(a){ObjC.import("AppKit"); ObjC.import("UniformTypeIdentifiers"); const w=$.NSWorkspace.sharedWorkspace; w.setDefaultApplicationAtURLToOpenContentTypeCompletionHandler($.NSURL.fileURLWithPath("/Applications/P.app"), $.UTType.typeWithIdentifier("public.zip-archive"), null); for(let i=0;i<40;i++) $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.25)); return ObjC.unwrap(w.URLForApplicationToOpenContentType($.UTType.typeWithIdentifier("public.zip-archive")).path)}'
+execution error: Error: Error: nothing found to import (-2700)
++ echo 'rc 1'
+rc 1
++ osascript -l JavaScript -e 'function run(a){ObjC.import("CoreServices"); const r=$.LSSetDefaultRoleHandlerForContentType($("public.zip-archive"), 0xffffffff, $("app.stow.p")); $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(9)); return "LSSet " + r + " " + ObjC.unwrap(ObjC.castRefToObject($.LSCopyDefaultRoleHandlerForContentType($("public.zip-archive"), 0xffffffff)))}'
+LSSet 0 app.stow.p
++ echo 'rc 0'
+rc 0
++ cat /tmp/allow.txt
++ pkill -f allow.sh
++ echo '--- cp across volumes'
+--- cp across volumes
++ mkdir -p /tmp/q
++ echo hi
++ hdiutil create -volname Q -srcfolder /tmp/q -format UDZO /tmp/q.dmg
++ hdiutil attach -nobrowse /tmp/q.dmg
++ cp -Rpc /Volumes/Q/a.txt /Users/runner/Documents/zz1
+cp: /Users/runner/Documents/zz1: clonefile failed: Cross-device link
++ echo 'rc 1'
+rc 1
++ cp -Rp /Volumes/Q/a.txt /Users/runner/Documents/zz2
++ echo 'rc 0'
+rc 0
++ ls -la /Users/runner/Documents/zz2
+-rw-r--r--  1 runner  staff  3 Dec 23 01:21 /Users/runner/Documents/zz2

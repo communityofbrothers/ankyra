@@ -70,8 +70,10 @@ S.own = (A) => ({
       for (const r of now.values()) { const o = ix.get(r.p); if (!o || o.t !== r.t || (r.t === "d" && (whole.has(r.p) || (o.ino && r.ino && o.ino !== r.ino)))) {      // a folder that was swapped for another of the same name is read afresh
           if (o) gone.push(o.p); adds.push(r); if (r.t === "d") fresh.push(r.p); else if (r.t === "k") packs.push(r.p); } else if (o.m !== r.m || o.ino !== r.ino || (r.t === "f" && o.s !== r.s) || o.cloud !== r.cloud) { if (r.t === "d") { o.m = r.m; o.ino = r.ino; } else { adds.push(r.t === "k" ? { ...r, s: o.s } : r); if (r.t === "k") packs.push(r.p); } } }
     }
-    if (gone.length) { ix.drop(gone); ch = true; } if (adds.length) { adds.forEach((r) => ix.add(r)); ch = true; } if (ch) ix.version++; const F = new Set(fresh), inside = (p) => { for (let d = S.dirname(p); d.length > 1; d = S.dirname(d)) if (F.has(d)) return true; return false; }; return { ch, fresh: fresh.filter((p) => !inside(p)), packs };
+    if (gone.length) { ix.drop(gone); ch = true; } if (adds.length) { this.addKnown(ix, adds.sort((a, b) => a.p.length - b.p.length)); ch = true; } if (ch) ix.version++; const F = new Set(fresh.filter((p) => ix.get(p))), inside = (p) => { for (let d = S.dirname(p); d.length > 1; d = S.dirname(d)) if (F.has(d)) return true; return false; }; return { ch, fresh: [...F].filter((p) => !inside(p)), packs };
   },
+  /* Folders are read one after another, so one can be moved away between its own reading and its parent's. Something is only listed if the folder it's in is listed too. */
+  addKnown(ix, rows) { const roots = new Set(A.roots()); for (const r of rows) if (ix.get(r.d) || roots.has(r.d)) ix.add(r); ix.version++; },
   /* Reads folders that have changed. Waits its turn while Stow is reading everything or moving files. */
   readIn(dirs, whole = []) {
     A.wet = A.wet || new Set(); dirs.forEach((d) => A.wet.add(d)); A.whole = A.whole || new Set(); whole.forEach((d) => A.whole.add(d)); if (A.drying) return A.drying; if (!A.wet.size) return Promise.resolve();
@@ -85,7 +87,7 @@ S.own = (A) => ({
           for (const d of batch) { const n = A.be.names ? await A.be.names(d).catch(() => null) : null; if (!found.get(d)) { if (await A.be.exists(d).catch(() => true)) found.set(d, []); else if (!roots.has(d) && (!A.vol || !A.vol(d) || A.here(d))) { lost.push(d); continue; } } names.set(d, n); }
           if (A.scan.on || A.working || ix !== A.index) { batch.forEach((d) => A.wet.add(d)); continue; }      // something else changed the list meanwhile, so look again
           const mine = new Set([...A.whole].filter((p) => found.has(S.dirname(p)))); mine.forEach((p) => A.whole.delete(p)); if (!A.wet.size) A.whole.clear(); const r = A.diff(found, mine, names); if (lost.length) { ix.drop(lost); r.ch = true; }
-          if (r.fresh.length) await A.be.scanPart(r.fresh, (x) => { if (ix === A.index) ix.addAll(x.filter((y) => !ix.get(y.p))); });
+          if (r.fresh.length) await A.be.scanPart(r.fresh, (x) => { if (ix === A.index) A.addKnown(ix, x.filter((y) => !ix.get(y.p))); });
           if (r.packs.length) A.be.sizes(r.packs).then((m) => { for (const [p, s] of m) { const x = A.index.get(p); if (x) x.s = s; } A.index.version++; A.emit("scan"); }).catch(() => {});
           if (r.ch) { A.regroup(); A.soon(); A.emit("files"); }
         }

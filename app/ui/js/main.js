@@ -185,7 +185,7 @@ const A = S.app = {
   /* ---- AirDrop and sharing. macOS's own windows do the sending, and nothing goes until you choose who to send it to ---- */
   async airdrop(ps) {
     if (!ps || !ps.length) return void A.airHelp(); const what = ps.length === 1 ? `“${S.show(S.basename(ps[0]))}”` : S.plural(ps.length, "item"); if (A.airing) toast("Opening AirDrop again."); A.airing = true;
-    try { const r = await A.be.airdrop(ps); if (r === "sent") toast(`Sent ${what} with AirDrop`); else if (r === "off") toast("AirDrop isn't ready. Check that Wi-Fi and Bluetooth are both on.", { label: "Try the Share menu", fn: () => A.share(ps) }); else if (r === "failed") toast(`AirDrop didn't send ${what}. Check the other device is unlocked and nearby, then try again.`, { bad: true, label: "Try again", fn: () => A.airdrop(ps) }); }
+    try { const r = await A.be.airdrop(ps); if (r === "off") toast("AirDrop isn't ready. Check that Wi-Fi and Bluetooth are both on.", { label: "Try the Share menu", fn: () => A.share(ps) }); else if (r === "failed") toast(`AirDrop didn't send ${what}. Check the other device is unlocked and nearby, then try again.`, { bad: true, label: "Try again", fn: () => A.airdrop(ps) }); }
     catch (e) { toast(S.sayError(e), { bad: true, label: "Try the Share menu", fn: () => A.share(ps) }); } finally { A.airing = false; }
   },
   async share(ps, x, y) { try { await A.be.share(ps, x, y); } catch (e) { toast(S.sayError(e), { bad: true }); } },

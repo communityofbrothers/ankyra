@@ -18,7 +18,8 @@ module.exports = ({ str, win }) => {
     const { ShareMenu } = require("electron"), filePaths = await real(ps), w = win(); if (!ShareMenu) throw new Error("Sharing needs a Mac."); const at = Number.isFinite(x) && Number.isFinite(y) ? { x: Math.round(x), y: Math.round(y) } : {};
     new ShareMenu({ filePaths }).popup({ ...(w ? { window: w, browserWindow: w } : {}), ...at }); return true;
   }
-  /* Straight to AirDrop. Gives back "sent", "closed", "failed", or "off" when macOS says it isn't ready. */
+  /* Straight to AirDrop. Gives back "sent", "closed", "failed", or "off" when macOS says it isn't ready. macOS answers "sent" even when its window is just closed,
+     so the screens don't repeat it as news: macOS's own window shows what really happened. */
   async function airdrop(ps) {
     const l = await real(ps); if (sending) { sending.abort(); sending = null; } const me = (sending = new AbortController());
     try { const r = await js({ signal: me.signal }, "send", ...l), t = r.out.trim().split("\n").pop(); return ["sent", "closed", "failed", "off"].includes(t) ? t : r.code ? "off" : "closed"; } catch (e) { if (/^STOPPED/.test(e.message)) return "closed"; throw e; } finally { if (sending === me) sending = null; }

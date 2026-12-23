@@ -1,0 +1,64 @@
+       already open on this test Mac
+ok   Bin before permission: explains instead of failing
+       1.2.0 26 true
+ok   version and system are known
+ok   zip unpacks with names, no Finder window, and stays marked as a download
+ok   an app in a zip still passes its signature check, and stays marked
+ok   the same app in a .tgz: read-only parts are marked too
+ok   password, wrong then right
+ok   tar.gz, tar.xz, 7z, gz and an old Windows zip
+ok   a zip that tries to escape is refused
+ok   nothing half-done left behind
+ok   disk image opens in Stow, not Finder
+ok   copy a file out of it
+ok   install, then tidy up
+ok   install over it: tells you both versions, bins the old one
+ok   an image with a password is handed to macOS
+ok   installers: Hello counts as installed
+ok   the real Bin: put back something Stow binned
+ok   Undo on the message
+       from: /Users/runner/Downloads/T/finder's.txt
+ok   something Finder binned knows where it was
+       seen after 206 ms
+ok   live: made, changed, renamed, deleted
+ok   live: big folder copied in, moved, removed
+ok   live: a folder swapped for another with the same name
+FAIL live: random changes for a while 
+    the list never matched the disk after 200 s, {"reading":false,"soon":false,"sinceFull":253,"waiting":0,"drying":false}
+     only in Stow: /Users/runner/Desktop/c0/s1/8.txt|31
+     only on disk:  
+    on screen: 
+ok   live: changes during a full read aren't lost
+ok   live: a drive or image opened elsewhere shows up
+ok   “Show in Finder” in other apps comes to Stow
+       {"show":true,"zip":true,"dmg":false,"folder":false,"was":{"zip":"app.stow.personal","dmg":"com.apple.diskimagemounter","folder":"com.apple.finder"}}
+ok   zips opened elsewhere come to Stow, once macOS has been told yes
+ok   macOS 26 keeps folders for Finder, and Stow says so plainly
+ok   turning it all off gives everything back
+ok   the screens
+ok   Quick Look opens inside Stow
+       8158 characters, ms: 69
+ok   small pictures are made by macOS
+       clicked: true menu: 40:44: execution error: System Events got an error: Can’t get menu 1 of window 1 of process "Stow". (-1728)
+ok   the Share menu opens from the bar, with AirDrop and the rest left to macOS
+ok   the Share menu opens for several files at once, straight through the bridge
+       window open: true said: 
+       front: Stow
+       after Escape, still open: false | said:  | Sent “look.png” with AirDrop
+       ready: true
+ok   AirDrop: Stow asks macOS and says plainly what happened
+ok   AirDrop help, when nothing is chosen
+ok   another drive (HFS+): moved with a check, original in the Bin, then undone
+ok   another drive (ExFAT): moved with a check, original in the Bin, then undone
+ok   nothing already there is replaced: the new one takes the next number
+       stopped after 58 of 400
+       History: ["Moved many, before Stow stopped",58] | said: 
+ok   Stow is stopped dead halfway: what it had done is in History when it's back
+ok   a password never shows in the list of running programs
+ok   Library stays shut, however it's spelled
+ok   the list still matches the disk after all of that
+       ["1.2.1",false,true,false]
+ok   Stow updates itself from its own disk image, and keeps its permissions
+ok   a copy of Stow signed by someone else is refused
+ok   no errors
+43 passed, 1 failed

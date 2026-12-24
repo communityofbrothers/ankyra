@@ -4,7 +4,7 @@ permissions: { contents: write }
 concurrency: { group: stow, cancel-in-progress: true }
 jobs:
   mac:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
     steps:
@@ -56,7 +56,7 @@ jobs:
           for f in shots/*.png; do sips -Z 1300 -s format jpeg "$f" --out "seen/${{ matrix.os }}/$(basename "$f" .png).jpg" >/dev/null; done
           git config user.name stow; git config user.email stow@localhost; git add seen; git commit -qm "Results" ; for i in 1 2 3 4 5; do git fetch -q origin stow-temp && git rebase -q -X theirs FETCH_HEAD && git push -q origin HEAD:stow-temp && break; sleep 4; done
       - name: Put the download up
-        if: matrix.os != 'macos-15-intel' && steps.old.outcome == 'success' && steps.new.outcome == 'success' && steps.eng.outcome == 'success' && steps.core.outcome == 'success' && steps.up.outcome == 'success'
+        if: false
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "stow-1.2-$GITHUB_RUN_NUMBER-${{ matrix.os }}" "Stow 1.2.dmg" --target "$GITHUB_SHA" --prerelease --title "Stow 1.2 (temporary download)" --notes "A personal Mac app, here only until it has been downloaded. It is not part of the Ankyra website."
       - if: steps.old.outcome != 'success' || steps.new.outcome != 'success' || steps.eng.outcome != 'success' || steps.core.outcome != 'success' || steps.up.outcome == 'failure'

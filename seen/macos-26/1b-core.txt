@@ -1,0 +1,43 @@
+/dev/disk8s1 on /Volumes/StowA (apfs, local, nodev, nosuid, journaled, noowners, nobrowse, mounted by runner)
+/dev/disk9s1 on /Volumes/StowH (hfs, local, nodev, nosuid, noowners, nobrowse, mounted by runner)
+/dev/disk10s1 on /Volumes/StowX (exfat, local, nodev, nosuid, noowners, noatime, nobrowse, fskit, mounted by runner)
+
+ok   one-step move works through macOS, with odd names 
+       helper running: 1
+ok   it's quick 
+       1.08 ms each
+ok   it never replaces a file or folder 
+ok   a race: another program keeps taking the name, and nothing of theirs is ever lost 
+       Stow got 400, the other program got 0
+ok   only the capitals change 
+ok   apfs: how this kind of drive numbers files, and whether macOS's one-step move works on it 
+       a=17@87999 b=18@88000 empty1=19@88000 empty2=20@88000 | onto a taken name: 1 -1, b still “b” | onto a free one: 1 0, “a” | after: b=18@88000 empty1=19@88000 empty2=20@88000
+ok   hfs: how this kind of drive numbers files, and whether macOS's one-step move works on it 
+       a=19@88000 b=20@88000 empty1=21@88000 empty2=22@88000 | onto a taken name: 1 -1, b still “b” | onto a free one: 1 0, “a” | after: b=20@88000 empty1=21@88000 empty2=22@88000
+ok   exfat: how this kind of drive numbers files, and whether macOS's one-step move works on it 
+       a=6@88250 b=7@88280 empty1=18446744073709552000@88330 empty2=18446744073709552000@88330 | onto a taken name: 1 -1, b still “b” | onto a free one: 1 -1, “null” | after: a=6@88250 b=7@88280 empty1=18446744073709552000@88330 empty2=18446744073709552000@88330
+ok   apfs: on that drive, a move never replaces, and capitals can change 
+ok   hfs: on that drive, a move never replaces, and capitals can change 
+ok   exfat: on that drive, a move never replaces, and capitals can change 
+ok   apfs: moving to it copies, checks, then bins the original. Tags come too 
+       and back again
+ok   hfs: moving to it copies, checks, then bins the original. Tags come too 
+       and back again
+rm: /Volumes/StowX/Trip exfat: Directory not empty
+mv: /bin/rm /Volumes/StowX/Trip exfat: terminated with 1 (non-zero) status
+ok   exfat: moving to it copies, checks, then bins the original. Tags come too 
+       and back again
+ok   a drive with no Bin: the original stays and you're told 
+       The original stayed too, because it couldn't go to the Bin.
+ok   stopping partway leaves nothing behind 
+ok   a full drive is noticed before it starts 
+ok   a shortcut into Library doesn't get round the rules 
+ok   saving a document in its app still lets it be undone; swapping it doesn't 
+       saved: 3104273:1798072094141 then 3104274:1798072094141, seen as the same
+ok   drives are described properly 
+       StowA can change D901A3E7-2F4D, StowH can change AF3B13CF-7F62, StowR read only 884DB062-CA21, StowX can change 4F39E9A1-B01B
+ok   sharing: the AirDrop script runs 
+       AirDrop here: yes, for a file: yes 
+ok   sharing: the same script finishes and reports back, tried with a service this test Mac does have 
+       sent
+22 passed, 0 failed
